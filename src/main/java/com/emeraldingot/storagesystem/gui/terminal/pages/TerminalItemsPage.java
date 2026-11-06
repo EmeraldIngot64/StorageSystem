@@ -1,5 +1,6 @@
 package com.emeraldingot.storagesystem.gui.terminal.pages;
 
+import com.emeraldingot.storagesystem.StorageSystem;
 import com.emeraldingot.storagesystem.gui.GuiButton;
 import com.emeraldingot.storagesystem.gui.StorageSystemHolder;
 import com.emeraldingot.storagesystem.gui.terminal.StorageSystemGui;
@@ -44,7 +45,7 @@ public class TerminalItemsPage extends AbstractTerminalPage {
     @Override
     public Inventory build() {
 //        Inventory inventory = Bukkit.createInventory(new StorageSystemHolder(), 54, Language.STORAGE_SYSTEM_TITLE);
-        List<ItemStack> cellItems = DatabaseManager.getInstance().getItemsByCellUUID(storageCellData.getUUID());
+        List<ItemStack> cellItems = storageCellData.getItems();
         int pageCount = getPageCount(cellItems);
 
         // first page is index 0, add 1 to look correct in the UI
@@ -69,15 +70,19 @@ public class TerminalItemsPage extends AbstractTerminalPage {
         GuiButton searchButton = new GuiButton(
                 searchSign,
                 event -> {
-                    GuiUtil.openSearchDialog(player, searchData -> {
-                        if (searchData.query().isBlank()) {
-                            return;
-                        }
-                        player.openInventory(new TerminalSearchPage(player, storageCellData, 0, searchData).build());
-                    });
+                    // Abre no tick seguinte, depois do clique ser cancelado
+                    Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () ->
+                            GuiUtil.openSearchDialog(player, searchData -> {
+                                if (searchData.query().isBlank()) {
+                                    player.openInventory(new TerminalItemsPage(player, storageCellData, pageNumber).build());
+                                    return;
+                                }
+                                player.openInventory(new TerminalSearchPage(player, storageCellData, 0, searchData).build());
+                            })
+                    );
                 }
         );
-        StorageSystemGui.getButtonItems(player).put(searchSign, searchButton);
+        StorageSystemGui.registerButton(player, searchButton);
 
         inventory.setItem(49, searchSign);
 
@@ -188,7 +193,7 @@ public class TerminalItemsPage extends AbstractTerminalPage {
             );
         }
 
-        StorageSystemGui.getButtonItems(player).put(navigationItem, navigationButton);
+        StorageSystemGui.registerButton(player, navigationButton);
 
         inventory.setItem(slot, navigationItem);
     }

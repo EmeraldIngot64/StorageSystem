@@ -1,3 +1,7 @@
 # Language Settings
 language: en_US
 data-version: 1
+
+# Buses de import/export: intervalo em ticks e itens movidos por ciclo
+bus-interval-ticks: 20
+bus-items-per-cycle: 64

@@ -51,7 +51,7 @@ public class TerminalSearchPage extends AbstractTerminalPage {
         boolean byMaterial = searchData.material();
         boolean byItemName = searchData.itemName();
 
-        List<ItemStack> cellItems = DatabaseManager.getInstance().getItemsByCellUUID(storageCellData.getUUID());
+        List<ItemStack> cellItems = storageCellData.getItems();
         List<ItemStack> filteredList = filterList(cellItems, player.getLocale(), searchTerm, byMaterial, byItemName);
 
 
@@ -84,7 +84,7 @@ public class TerminalSearchPage extends AbstractTerminalPage {
                     player.openInventory(terminalItemsPage.build());
                 }
         );
-        StorageSystemGui.getButtonItems(player).put(backArrow, backButton);
+        StorageSystemGui.registerButton(player, backButton);
 
         inventory.setItem(49, backArrow);
 

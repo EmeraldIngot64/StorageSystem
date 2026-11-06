@@ -38,27 +38,21 @@ public class TerminalGuiClickListener implements Listener {
         }
 
         StorageCellData storageCellData = storageSystemHolder.getStorageCellData();
-        UUID uuid = storageCellData.getUUID();
-
-        int bytesUsed = StorageCell.getBytesUsed(storageCellData.getStorageCell());
-        int capacity = StorageCell.getCapacity(storageCellData.getStorageCell());
-
-        int bytesLeft = capacity - bytesUsed;
-
 
         if (event.getClickedInventory() == event.getView().getTopInventory()) {
 
-            HashMap<ItemStack, GuiButton> buttonItems = StorageSystemGui.getButtonItems((Player) event.getWhoClicked());
+            GuiButton button = StorageSystemGui.getButton((Player) event.getWhoClicked(), event.getCurrentItem());
 
-            if (buttonItems.containsKey(event.getCurrentItem())) {
+            if (button != null) {
+                // Cancela antes de agir, para o item não ir pro cursor
+                event.setCancelled(true);
+
                 // This setup ensures that you cannot right-click regular buttons
                 // Left-click button
                 if (event.isLeftClick()) {
                     playSound(event);
-                    buttonItems.get(event.getCurrentItem()).click(event);
+                    button.click(event);
                 }
-
-                event.setCancelled(true);
                 return;
             }
 
@@ -97,7 +91,7 @@ public class TerminalGuiClickListener implements Listener {
             if (actionEquals(event, InventoryAction.PICKUP_ONE)) {
                 ItemStack removedStack = event.getCursor().clone();
                 removedStack.setAmount(1);
-                removeFromCell(storageCellData, removedStack);
+                storageCellData.remove(removedStack);
             }
 
             if (actionEquals(event, InventoryAction.PICKUP_HALF)) {
@@ -107,13 +101,13 @@ public class TerminalGuiClickListener implements Listener {
                 int newAmount = (int) Math.ceil(amount / 2d);
 
                 removedStack.setAmount(newAmount);
-                removeFromCell(storageCellData, removedStack);
+                storageCellData.remove(removedStack);
             }
 
             if (actionEquals(event, InventoryAction.PICKUP_ALL)) {
                 ItemStack removedStack = event.getCurrentItem();
 
-                removeFromCell(storageCellData, removedStack);
+                storageCellData.remove(removedStack);
             }
 
 
@@ -127,29 +121,29 @@ public class TerminalGuiClickListener implements Listener {
                 ItemStack addedStack = event.getCursor().clone();
                 addedStack.setAmount(1);
 
-                if (getScaledByteValue(addedStack) > bytesLeft) {
+                if (!storageCellData.canFit(addedStack)) {
                     event.setCancelled(true);
                     return;
                 }
 
-                addToCell(storageCellData, addedStack);
+                storageCellData.add(addedStack);
             }
 
             if (actionEquals(event, InventoryAction.PLACE_ALL)) {
                 ItemStack addedStack = event.getCursor();
 
-                if (getScaledByteValue(addedStack) > bytesLeft) {
+                if (!storageCellData.canFit(addedStack)) {
                     event.setCancelled(true);
                     return;
                 }
-                addToCell(storageCellData, addedStack);
+                storageCellData.add(addedStack);
             }
 
             // Other actions
             if (event.getAction().equals(InventoryAction.MOVE_TO_OTHER_INVENTORY)) {
 
                 ItemStack removedStack = event.getCurrentItem();
-                removeFromCell(storageCellData, removedStack);
+                storageCellData.remove(removedStack);
             }
 
             if (InventoryActionUtil.isDropAction(event.getAction())) {
@@ -172,7 +166,7 @@ public class TerminalGuiClickListener implements Listener {
 
                 ItemStack addedStack = event.getCurrentItem().clone();
 
-                if (getScaledByteValue(addedStack) > bytesLeft) {
+                if (!storageCellData.canFit(addedStack)) {
                     event.setCancelled(true);
                     return;
                 }
@@ -186,7 +180,7 @@ public class TerminalGuiClickListener implements Listener {
                     event.getWhoClicked().getInventory().setItem(event.getSlot(), null);
                 }
 
-                addToCell(storageCellData, addedStack);
+                storageCellData.add(addedStack);
 
                 if (refreshPage) {
                     TerminalItemsPage terminalItemsPage = new TerminalItemsPage((Player) event.getWhoClicked(), storageCellData, storageSystemHolder.getPageNumber());
@@ -234,36 +228,6 @@ public class TerminalGuiClickListener implements Listener {
 
     private static boolean actionEquals(InventoryClickEvent event, InventoryAction action) {
         return event.getAction().equals(action);
-    }
-
-    public static void addToCell(StorageCellData storageCellData, ItemStack itemStack) {
-        UUID uuid = storageCellData.getUUID();
-
-        ItemStack cell = storageCellData.getStorageCell();
-        ItemMeta cellMeta = cell.getItemMeta();
-        int bytesUsed = StorageCell.getBytesUsed(cell);
-
-        int stackBytes = getScaledByteValue(itemStack);
-
-        cellMeta.getPersistentDataContainer().set(StorageCell.BYTES_USED_KEY, PersistentDataType.INTEGER, bytesUsed + stackBytes);
-        cell.setItemMeta(cellMeta);
-
-        DatabaseManager.getInstance().addItemsToCell(uuid, itemStack);
-    }
-
-    public static void removeFromCell(StorageCellData storageCellData, ItemStack itemStack) {
-        UUID uuid = storageCellData.getUUID();
-
-        ItemStack cell = storageCellData.getStorageCell();
-        ItemMeta cellMeta = cell.getItemMeta();
-        int bytesUsed = StorageCell.getBytesUsed(cell);
-
-        int stackBytes = getScaledByteValue(itemStack);
-
-        cellMeta.getPersistentDataContainer().set(StorageCell.BYTES_USED_KEY, PersistentDataType.INTEGER, bytesUsed - stackBytes);
-        cell.setItemMeta(cellMeta);
-
-        DatabaseManager.getInstance().removeItemsFromCell(uuid, itemStack);
     }
 
     public static int getScaledByteValue(ItemStack itemStack) {

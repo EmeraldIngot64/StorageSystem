@@ -7,6 +7,9 @@ import com.emeraldingot.storagesystem.impl.DatabaseManager;
 import com.emeraldingot.storagesystem.listener.PlayerJoinListener;
 import com.emeraldingot.storagesystem.listener.StorageItemPlaceListener;
 import com.emeraldingot.storagesystem.listener.controller.*;
+import com.emeraldingot.storagesystem.impl.BusManager;
+import com.emeraldingot.storagesystem.listener.bus.StorageBusListener;
+import com.emeraldingot.storagesystem.listener.drive.StorageDriveListener;
 import com.emeraldingot.storagesystem.listener.crafting.CraftItemListener;
 import com.emeraldingot.storagesystem.listener.crafting.PrepareCraftItemsListener;
 import com.emeraldingot.storagesystem.listener.gui.ItemsGuiClickListener;
@@ -63,6 +66,8 @@ public class StorageSystem extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new TerminalGuiClickListener(), this);
         getServer().getPluginManager().registerEvents(new TerminalGuiCloseListener(), this);
         getServer().getPluginManager().registerEvents(new StorageControllerOpenListener(), this);
+        getServer().getPluginManager().registerEvents(new StorageDriveListener(), this);
+        getServer().getPluginManager().registerEvents(new StorageBusListener(), this);
 
 
         getServer().getPluginManager().registerEvents(new SearchDialogListener(), this);
@@ -80,6 +85,8 @@ public class StorageSystem extends JavaPlugin {
             new StorageCell64KRecipe().registerRecipe(this);
             new StorageCell256KRecipe().registerRecipe(this);
             new StorageControllerRecipe().registerRecipe(this);
+            new StorageDriveRecipe().registerRecipe(this);
+            new StorageBusRecipe().registerRecipe(this);
             new StorageTerminalRecipe().registerRecipe(this);
         } catch (MalformedURLException e) {
             throw new RuntimeException(e);
@@ -96,6 +103,7 @@ public class StorageSystem extends JavaPlugin {
             // The file name will be 'database.db' but you can change that here.
             databaseManager = new DatabaseManager(getDataFolder().getAbsolutePath() + "/database.db");
             databaseManager.update();
+            BusManager.start(this);
         } catch (SQLException e) {
             e.printStackTrace();
             // Disable the plugin if the database connection fails, because we don't want enabled plugin with no functionality.

@@ -7,7 +7,16 @@ public class Language {
     public static final String SEARCH_ITEMS = ChatColor.RED + "Search";
     public static final String BACK_BUTTON = ChatColor.RED + "Back";
     public static final String STORAGE_CONTROLLER_ITEM = ChatColor.YELLOW + "Storage Controller";
-    public static final String STORAGE_TERMINAL_ITEM = ChatColor.YELLOW + "Storage Terminal";
+    // Drive: bloco que guarda células e se liga ao controlador encostado
+    public static final String STORAGE_DRIVE_ITEM = ChatColor.YELLOW + "Storage Drive";
+    // Buses de import/export e a GUI de filtro
+    public static final String STORAGE_IMPORT_BUS_ITEM = ChatColor.YELLOW + "Storage Import Bus";
+    public static final String STORAGE_EXPORT_BUS_ITEM = ChatColor.YELLOW + "Storage Export Bus";
+    public static final String STORAGE_BUS_TITLE = ChatColor.YELLOW + "Storage Bus Filter";
+    public static final String BUS_MODE_WHITELIST = ChatColor.GREEN + "Mode: Whitelist";
+    public static final String BUS_MODE_BLACKLIST = ChatColor.RED + "Mode: Blacklist";
+    public static final String BUS_FACING = ChatColor.AQUA + "Facing: ";
+    public static final String STORAGE_TERMINAL_ITEM =ChatColor.YELLOW + "Storage Terminal";
     public static final String STORAGE_SYSTEM_TITLE = ChatColor.YELLOW + "Storage System";
     public static final String STORAGE_SYSTEM_ITEMS_TITLE = ChatColor.RED + "StorageSystem Items";
     public static final String STORAGE_SYSTEM_LORE_TAG = ChatColor.DARK_GRAY + "StorageSystem";

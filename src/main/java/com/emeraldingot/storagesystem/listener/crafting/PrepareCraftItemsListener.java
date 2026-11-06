@@ -1,7 +1,9 @@
 package com.emeraldingot.storagesystem.listener.crafting;
 
 
+import com.emeraldingot.storagesystem.block.StorageBusBlock;
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
+import com.emeraldingot.storagesystem.block.StorageDriveBlock;
 import com.emeraldingot.storagesystem.impl.StorageCellType;
 import com.emeraldingot.storagesystem.item.*;
 import org.bukkit.event.EventHandler;
@@ -33,6 +35,15 @@ public class PrepareCraftItemsListener implements Listener {
             } else {
                 event.getInventory().setResult(null);
             }
+        }
+
+        // Recipe: Storage Drive e buses (núcleo no centro)
+        if (StorageDriveBlock.isStorageDriveItem(event.getInventory().getResult())
+                || StorageBusBlock.getType(event.getInventory().getResult()) != null) {
+            if (!StorageCore.isStorageCore(event.getInventory().getItem(5))) {
+                event.getInventory().setResult(null);
+            }
+            return;
         }
 
         // From here on is storage cells only

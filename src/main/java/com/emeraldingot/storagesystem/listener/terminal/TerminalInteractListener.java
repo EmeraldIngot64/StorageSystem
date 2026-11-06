@@ -95,29 +95,15 @@ public class TerminalInteractListener implements Listener {
         }
 
 
-        ItemStack cell = ControllerManager.getInstance().getCell(location);
-
-        // It takes 5 ticks to update the online state so a player could click again in that time
-//        if (cell == null) {
-//            event.getPlayer().sendMessage(Language.PAIRED_CONTROLLER_OFFLINE_MESSAGE);
-//            return;
-//        }
-
-        UUID uuid = StorageCell.getUuid(cell);
-
-        if (uuid != null) {
-            // TODO: If player gets disconnected while using controller, it will break
-
-            event.getPlayer().openInventory(StorageSystemGui.getInventory(event.getPlayer(), StorageCellData.fromItemStack(cell, location)));
-            ControllerManager.getInstance().openController(location, event.getPlayer());
-
-//            event.getPlayer().openInventory(StorageSystemGUI.getCompleteStoragePage(uuid, location, 0));
-
-
+        // Drive aberto por outro jogador: as células podem sair enquanto o terminal usa
+        if (ControllerManager.getInstance().isDriveOpen(location)) {
+            event.getPlayer().sendMessage(Language.CONTROLLER_IN_USE_MESSAGE);
             return;
-        } else {
-            event.getPlayer().sendMessage(Language.NO_PAIRED_CONTROLLER_MESSAGE);
         }
+
+        // TODO: If player gets disconnected while using controller, it will break
+        event.getPlayer().openInventory(StorageSystemGui.getInventory(event.getPlayer(), StorageCellData.fromController(location)));
+        ControllerManager.getInstance().openController(location, event.getPlayer());
 
 
     }

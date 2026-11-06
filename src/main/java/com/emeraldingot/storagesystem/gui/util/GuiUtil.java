@@ -49,7 +49,10 @@ public class GuiUtil {
     }
 
     public static void fulfillCallback(UUID uuid, SearchData searchData) {
-        searchCallbacks.get(uuid).accept(searchData);
-        searchCallbacks.remove(uuid);
+        // Evita NPE se não houver busca pendente
+        Consumer<SearchData> callback = searchCallbacks.remove(uuid);
+        if (callback != null) {
+            callback.accept(searchData);
+        }
     }
 }

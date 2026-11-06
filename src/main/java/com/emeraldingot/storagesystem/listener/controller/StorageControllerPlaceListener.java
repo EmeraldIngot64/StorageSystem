@@ -4,6 +4,8 @@ package com.emeraldingot.storagesystem.listener.controller;
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
 import com.emeraldingot.storagesystem.langauge.Language;
+import com.emeraldingot.storagesystem.StorageSystem;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -58,6 +60,10 @@ public class StorageControllerPlaceListener implements Listener {
         event.getBlock().setBlockData(blockData);
 //        System.out.println(blockFace.getDirection());
         event.setCancelled(false);
+
+        // Drives já encostados deixam o controlador online
+        Bukkit.getScheduler().runTaskLater(StorageSystem.getInstance(),
+                () -> ControllerManager.getInstance().updateState(block.getLocation()), 2L);
 
     }
 

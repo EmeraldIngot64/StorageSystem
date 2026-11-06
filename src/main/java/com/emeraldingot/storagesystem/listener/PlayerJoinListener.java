@@ -17,6 +17,9 @@ public class PlayerJoinListener implements Listener {
             new NamespacedKey(StorageSystem.getInstance(), "storage_cell_64k"),
             new NamespacedKey(StorageSystem.getInstance(), "storage_cell_256k"),
             new NamespacedKey(StorageSystem.getInstance(), "storage_controller"),
+            new NamespacedKey(StorageSystem.getInstance(), "storage_drive"),
+            new NamespacedKey(StorageSystem.getInstance(), "storage_import_bus"),
+            new NamespacedKey(StorageSystem.getInstance(), "storage_export_bus"),
             new NamespacedKey(StorageSystem.getInstance(), "storage_core"),
             new NamespacedKey(StorageSystem.getInstance(), "storage_terminal")
     );

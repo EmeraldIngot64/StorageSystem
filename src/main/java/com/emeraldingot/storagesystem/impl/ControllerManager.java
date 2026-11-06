@@ -1,12 +1,16 @@
 package com.emeraldingot.storagesystem.impl;
 
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
+import com.emeraldingot.storagesystem.block.StorageDriveBlock;
 import com.emeraldingot.storagesystem.item.StorageCell;
 import com.emeraldingot.storagesystem.listener.gui.TerminalGuiClickListener;
 import com.emeraldingot.storagesystem.util.ControllerFileManager;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.Barrel;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Dispenser;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -52,20 +56,70 @@ public class ControllerManager {
         ControllerFileManager.getInstance().writeControllers(ControllerManager.getInstance().getControllerLocations());
     }
 
+    private static final BlockFace[] DRIVE_FACES = {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
+
+    // Online quando há ao menos uma célula: no slot 4 ou nos drives encostados
     public boolean isOnline(Location location) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        Inventory inventory = dispenser.getInventory();
+        return !getCells(location).isEmpty();
+    }
 
-        if (inventory.getItem(4) == null) {
-            return false;
+    // Células "vivas" do controlador: slot 4 + drives encostados
+    public List<ItemStack> getCells(Location location) {
+        List<ItemStack> cells = new ArrayList<>();
+
+        Inventory inventory = ((Dispenser) location.getBlock().getState()).getInventory();
+        if (StorageCell.isStorageCell(inventory.getItem(4))) {
+            cells.add(inventory.getItem(4));
         }
 
-        if (!StorageCell.isStorageCell(inventory.getItem(4))) {
-            return false;
+        for (Barrel drive : getDrives(location)) {
+            for (ItemStack item : drive.getInventory().getContents()) {
+                if (StorageCell.isStorageCell(item)) {
+                    cells.add(item);
+                }
+            }
         }
 
-        return true;
+        return cells;
+    }
 
+    public List<Barrel> getDrives(Location location) {
+        List<Barrel> drives = new ArrayList<>();
+        for (BlockFace face : DRIVE_FACES) {
+            Block block = location.getBlock().getRelative(face);
+            if (block.getType() == Material.BARREL && StorageDriveBlock.isStorageDrive((Barrel) block.getState())) {
+                drives.add((Barrel) block.getState());
+            }
+        }
+        return drives;
+    }
+
+    // Controladores encostados em um drive
+    public List<Location> getControllersAround(Location driveLocation) {
+        List<Location> controllers = new ArrayList<>();
+        for (BlockFace face : DRIVE_FACES) {
+            Location neighbor = driveLocation.getBlock().getRelative(face).getLocation();
+            if (StorageControllerBlock.isStorageController(neighbor)) {
+                controllers.add(neighbor);
+            }
+        }
+        return controllers;
+    }
+
+    public void updateControllersAround(Location driveLocation) {
+        for (Location controller : getControllersAround(driveLocation)) {
+            updateState(controller);
+        }
+    }
+
+    // Algum drive do controlador está aberto por um jogador
+    public boolean isDriveOpen(Location location) {
+        for (Barrel drive : getDrives(location)) {
+            if (!drive.getInventory().getViewers().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public UUID getID(Location location) {
@@ -116,8 +170,8 @@ public class ControllerManager {
 
         if (isOnline(location)) {
             StorageControllerBlock.setOnline(dispenser.getInventory());
-            if (getID(location) == null) {
-                generateID(location);
+            for (ItemStack cell : getCells(location)) {
+                ensureCellId(cell);
             }
         } else {
             StorageControllerBlock.setOffline(dispenser.getInventory());
@@ -128,11 +182,13 @@ public class ControllerManager {
 
     }
 
-    private void generateID(Location location) {
-        UUID uuid = UUID.randomUUID();
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
+    // Gera o ID da célula se ainda não tiver
+    public void ensureCellId(ItemStack cell) {
+        if (!StorageCell.getUuid(cell).equals(StorageCell.EMPTY_UUID)) {
+            return;
+        }
 
-        ItemStack cell = dispenser.getInventory().getItem(4);
+        UUID uuid = UUID.randomUUID();
         ItemMeta itemMeta = cell.getItemMeta();
         List<String> lore = itemMeta.getLore();
         lore.set(1, ChatColor.WHITE + "Cell ID: " + uuid);
@@ -231,13 +287,12 @@ public class ControllerManager {
     }
 
     public void recalculateUsed(Location location) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
-
-        if (cell == null) {
-            return;
+        for (ItemStack cell : getCells(location)) {
+            recalculateUsed(cell);
         }
+    }
 
+    private void recalculateUsed(ItemStack cell) {
         int bytesUsed = StorageCell.getBytesUsed(cell);
 
         ItemMeta itemMeta = cell.getItemMeta();
