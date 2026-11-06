@@ -21,7 +21,7 @@ public class StorageControllerRecipe {
         shapedRecipe.setIngredient('#', Material.GLASS);
         shapedRecipe.setIngredient('%', Material.REDSTONE);
         shapedRecipe.setIngredient('*', Material.DIAMOND_BLOCK);
-        shapedRecipe.setIngredient('&', Material.PLAYER_HEAD);
+        shapedRecipe.setIngredient('&', storageCoreChoice);
         shapedRecipe.setIngredient('^', Material.IRON_BLOCK);
         shapedRecipe.setIngredient('$', Material.GOLD_INGOT);
 

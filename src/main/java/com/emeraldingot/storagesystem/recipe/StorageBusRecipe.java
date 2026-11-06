@@ -1,7 +1,9 @@
 package com.emeraldingot.storagesystem.recipe;
 
 import com.emeraldingot.storagesystem.block.StorageBusBlock;
+import com.emeraldingot.storagesystem.item.StorageCore;
 import org.bukkit.Material;
+import org.bukkit.inventory.RecipeChoice;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ShapedRecipe;
 import org.bukkit.plugin.Plugin;
@@ -18,8 +20,8 @@ public class StorageBusRecipe {
 
         shapedRecipe.setIngredient('#', Material.IRON_INGOT);
         shapedRecipe.setIngredient('*', top);
-        // Cabeça de jogador; o núcleo no centro é conferido no PrepareCraftItemsListener
-        shapedRecipe.setIngredient('&', Material.PLAYER_HEAD);
+        // Núcleo exato (ExactChoice); o PrepareCraftItemsListener ainda reconfere
+        shapedRecipe.setIngredient('&', new RecipeChoice.ExactChoice(StorageCore.getStack()));
 
         plugin.getServer().addRecipe(shapedRecipe);
     }
