@@ -3,6 +3,7 @@ package com.emeraldingot.storagesystem.listener.controller;
 
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
+import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.langauge.Language;
 import com.emeraldingot.storagesystem.StorageSystem;
 import org.bukkit.Bukkit;
@@ -43,6 +44,14 @@ public class StorageControllerPlaceListener implements Listener {
         }
 
         Block block = event.getBlock();
+
+        // Uma rede de cabos só pode ter um controlador
+        if (!NetworkManager.findControllersViaCables(block).isEmpty()) {
+            event.getPlayer().sendMessage(Language.TWO_CONTROLLERS);
+            event.setCancelled(true);
+            return;
+        }
+
         Dispenser dispenser = (Dispenser) block.getState();
 
         dispenser.getPersistentDataContainer().set(StorageControllerBlock.CONTROLLER_KEY, PersistentDataType.BYTE, (byte) 0);

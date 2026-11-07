@@ -83,27 +83,19 @@ public class ControllerManager {
         return cells;
     }
 
+    // Drives encostados no controlador ou ligados a ele por cabos
     public List<Barrel> getDrives(Location location) {
-        List<Barrel> drives = new ArrayList<>();
-        for (BlockFace face : DRIVE_FACES) {
-            Block block = location.getBlock().getRelative(face);
-            if (block.getType() == Material.BARREL && StorageDriveBlock.isStorageDrive((Barrel) block.getState())) {
-                drives.add((Barrel) block.getState());
-            }
-        }
-        return drives;
+        return NetworkManager.getDrives(location);
     }
 
-    // Controladores encostados em um drive
-    public List<Location> getControllersAround(Location driveLocation) {
-        List<Location> controllers = new ArrayList<>();
-        for (BlockFace face : DRIVE_FACES) {
-            Location neighbor = driveLocation.getBlock().getRelative(face).getLocation();
-            if (StorageControllerBlock.isStorageController(neighbor)) {
-                controllers.add(neighbor);
-            }
-        }
-        return controllers;
+    // Controladores ligados a um bloco da rede (drive, cabo, bus...), direto ou por cabos
+    public List<Location> getControllersAround(Location blockLocation) {
+        return new ArrayList<>(NetworkManager.findControllers(blockLocation.getBlock()));
+    }
+
+    // Libera os controladores que o jogador estava usando (ex.: saiu do servidor)
+    public void closeAllFor(Player player) {
+        controllersInUse.values().removeIf(p -> p.equals(player));
     }
 
     public void updateControllersAround(Location driveLocation) {

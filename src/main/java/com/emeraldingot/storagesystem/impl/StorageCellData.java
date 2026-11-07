@@ -19,6 +19,16 @@ import java.util.UUID;
 public class StorageCellData {
     private final Location controllerLocation;
     private final List<ItemStack> cells;
+    // Terminal de bloco: mostra o botão da mesa de craft
+    private boolean craftEnabled;
+
+    public boolean isCraftEnabled() {
+        return craftEnabled;
+    }
+
+    public void setCraftEnabled(boolean craftEnabled) {
+        this.craftEnabled = craftEnabled;
+    }
 
     public StorageCellData(Location controllerLocation, List<ItemStack> cells) {
         this.controllerLocation = controllerLocation;

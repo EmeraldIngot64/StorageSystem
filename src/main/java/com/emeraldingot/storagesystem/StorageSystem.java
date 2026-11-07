@@ -13,8 +13,10 @@ import com.emeraldingot.storagesystem.listener.drive.StorageDriveListener;
 import com.emeraldingot.storagesystem.listener.crafting.CraftItemListener;
 import com.emeraldingot.storagesystem.listener.crafting.PrepareCraftItemsListener;
 import com.emeraldingot.storagesystem.listener.gui.ItemsGuiClickListener;
-import com.emeraldingot.storagesystem.listener.gui.SearchDialogListener;
 import com.emeraldingot.storagesystem.listener.gui.TerminalGuiClickListener;
+import com.emeraldingot.storagesystem.listener.gui.CraftGuiListener;
+import com.emeraldingot.storagesystem.listener.network.NetworkBlockListener;
+import com.emeraldingot.storagesystem.gui.search.AnvilSearch;
 import com.emeraldingot.storagesystem.listener.gui.TerminalGuiCloseListener;
 import com.emeraldingot.storagesystem.listener.terminal.TerminalInteractListener;
 import com.emeraldingot.storagesystem.recipe.*;
@@ -68,9 +70,11 @@ public class StorageSystem extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new StorageControllerOpenListener(), this);
         getServer().getPluginManager().registerEvents(new StorageDriveListener(), this);
         getServer().getPluginManager().registerEvents(new StorageBusListener(), this);
+        getServer().getPluginManager().registerEvents(new NetworkBlockListener(), this);
+        getServer().getPluginManager().registerEvents(new CraftGuiListener(), this);
+        getServer().getPluginManager().registerEvents(new AnvilSearch(), this);
 
 
-        getServer().getPluginManager().registerEvents(new SearchDialogListener(), this);
 
         // Commands
         this.getCommand("storagesystem").setExecutor(new StorageSystemCommand());
@@ -88,6 +92,7 @@ public class StorageSystem extends JavaPlugin {
             new StorageDriveRecipe().registerRecipe(this);
             new StorageBusRecipe().registerRecipe(this);
             new StorageTerminalRecipe().registerRecipe(this);
+            new StorageNetworkRecipe().registerRecipe(this);
         } catch (MalformedURLException e) {
             throw new RuntimeException(e);
         }

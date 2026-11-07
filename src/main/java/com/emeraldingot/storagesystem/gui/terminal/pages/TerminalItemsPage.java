@@ -4,7 +4,7 @@ import com.emeraldingot.storagesystem.StorageSystem;
 import com.emeraldingot.storagesystem.gui.GuiButton;
 import com.emeraldingot.storagesystem.gui.StorageSystemHolder;
 import com.emeraldingot.storagesystem.gui.terminal.StorageSystemGui;
-import com.emeraldingot.storagesystem.gui.util.GuiUtil;
+import com.emeraldingot.storagesystem.gui.search.AnvilSearch;
 import com.emeraldingot.storagesystem.impl.DatabaseManager;
 import com.emeraldingot.storagesystem.impl.SearchData;
 import com.emeraldingot.storagesystem.impl.StorageCellData;
@@ -72,19 +72,28 @@ public class TerminalItemsPage extends AbstractTerminalPage {
                 event -> {
                     // Abre no tick seguinte, depois do clique ser cancelado
                     Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () ->
-                            GuiUtil.openSearchDialog(player, searchData -> {
-                                if (searchData.query().isBlank()) {
-                                    player.openInventory(new TerminalItemsPage(player, storageCellData, pageNumber).build());
-                                    return;
-                                }
-                                player.openInventory(new TerminalSearchPage(player, storageCellData, 0, searchData).build());
-                            })
-                    );
+                            AnvilSearch.open(player, storageCellData));
                 }
         );
         StorageSystemGui.registerButton(player, searchButton);
 
         inventory.setItem(49, searchSign);
+
+        // Terminal de bloco: abre a mesa de craft ligada ao sistema
+        if (storageCellData.isCraftEnabled()) {
+            ItemStack craftItem = new ItemStack(Material.CRAFTING_TABLE);
+            ItemMeta craftMeta = craftItem.getItemMeta();
+            craftMeta.setItemName(Language.CRAFT_BUTTON);
+            craftItem.setItemMeta(craftMeta);
+
+            GuiButton craftButton = new GuiButton(
+                    craftItem,
+                    event -> Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () ->
+                            player.openInventory(new TerminalCraftPage(player, storageCellData).build()))
+            );
+            StorageSystemGui.registerButton(player, craftButton);
+            inventory.setItem(47, craftItem);
+        }
 
         populateItems(inventory, cellItems, pageNumber);
 

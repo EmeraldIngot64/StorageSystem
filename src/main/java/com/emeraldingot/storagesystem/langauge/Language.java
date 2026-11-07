@@ -16,6 +16,19 @@ public class Language {
     public static final String BUS_MODE_WHITELIST = ChatColor.GREEN + "Mode: Whitelist";
     public static final String BUS_MODE_BLACKLIST = ChatColor.RED + "Mode: Blacklist";
     public static final String BUS_FACING = ChatColor.AQUA + "Facing: ";
+    // Rede de cabos, terminal de bloco, busca por bigorna e craft
+    public static final String SEARCH_TITLE = "Storage Search";
+    public static final String SEARCH_HINT = ChatColor.GRAY + "Type the text, then click the result";
+    public static final String SEARCH_RESULT = ChatColor.GREEN + "Search: ";
+    public static final String CRAFT_BUTTON = ChatColor.GOLD + "Crafting";
+    public static final String CRAFT_TITLE = ChatColor.YELLOW + "Storage Crafting";
+    public static final String CRAFT_CLEAR = ChatColor.RED + "Clear grid";
+    public static final String CRAFT_MISSING = ChatColor.RED + "Missing ingredients in the system";
+    public static final String CRAFT_READY = ChatColor.GREEN + "Click to craft (shift: up to 64 times)";
+    public static final String CRAFT_NO_CELLS = ChatColor.RED + "Storage cells cannot be crafted here";
+    public static final String NO_CONTROLLER_CONNECTED = ChatColor.DARK_RED + "" + ChatColor.BOLD + "StorageSystem " + ChatColor.RESET + ChatColor.RED + "No controller is connected to this block!";
+    public static final String TWO_CONTROLLERS = ChatColor.DARK_RED + "" + ChatColor.BOLD + "StorageSystem " + ChatColor.RESET + ChatColor.RED + "A network can only have one controller!";
+    public static final String WIRELESS_TITLE = ChatColor.YELLOW + "Wireless Access Point";
     public static final String STORAGE_TERMINAL_ITEM =ChatColor.YELLOW + "Storage Terminal";
     public static final String STORAGE_SYSTEM_TITLE = ChatColor.YELLOW + "Storage System";
     public static final String STORAGE_SYSTEM_ITEMS_TITLE = ChatColor.RED + "StorageSystem Items";

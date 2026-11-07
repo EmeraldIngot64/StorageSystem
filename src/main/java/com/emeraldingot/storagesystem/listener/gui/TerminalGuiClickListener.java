@@ -37,6 +37,11 @@ public class TerminalGuiClickListener implements Listener {
             return;
         }
 
+        // A tela de craft tem o próprio listener
+        if (holder instanceof com.emeraldingot.storagesystem.gui.CraftHolder) {
+            return;
+        }
+
         StorageCellData storageCellData = storageSystemHolder.getStorageCellData();
 
         if (event.getClickedInventory() == event.getView().getTopInventory()) {

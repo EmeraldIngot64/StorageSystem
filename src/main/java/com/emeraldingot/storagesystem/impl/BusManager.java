@@ -78,14 +78,7 @@ public class BusManager {
     }
 
     private static List<Dropper> getBuses(Location controller) {
-        List<Dropper> buses = new ArrayList<>();
-        for (BlockFace face : FACES) {
-            Block block = controller.getBlock().getRelative(face);
-            if (isBus(block)) {
-                buses.add((Dropper) block.getState());
-            }
-        }
-        return buses;
+        return NetworkManager.getBuses(controller);
     }
 
     private static boolean runBus(Dropper bus, Location controller, StorageCellData data) {

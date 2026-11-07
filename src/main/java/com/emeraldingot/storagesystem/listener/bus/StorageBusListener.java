@@ -6,6 +6,7 @@ import com.emeraldingot.storagesystem.block.StorageControllerBlock;
 import com.emeraldingot.storagesystem.gui.bus.StorageBusGui;
 import com.emeraldingot.storagesystem.gui.bus.StorageBusHolder;
 import com.emeraldingot.storagesystem.impl.BusManager;
+import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.langauge.Language;
 import org.bukkit.Bukkit;
 import org.bukkit.GameMode;
@@ -55,7 +56,8 @@ public class StorageBusListener implements Listener {
         // Aponta para o lado oposto ao controlador encostado; sem controlador, para longe do bloco em que foi apoiado
         BlockFace facing = null;
         for (BlockFace face : FACES) {
-            if (StorageControllerBlock.isStorageController(block.getRelative(face).getLocation())) {
+            Block neighbor = block.getRelative(face);
+            if (StorageControllerBlock.isStorageController(neighbor.getLocation()) || NetworkManager.isCable(neighbor)) {
                 facing = face.getOppositeFace();
                 break;
             }

@@ -4,7 +4,9 @@ package com.emeraldingot.storagesystem.listener.terminal;
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
 import com.emeraldingot.storagesystem.gui.terminal.StorageSystemGui;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
+import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.impl.StorageCellData;
+import com.emeraldingot.storagesystem.impl.TerminalAccess;
 import com.emeraldingot.storagesystem.item.StorageCell;
 import com.emeraldingot.storagesystem.item.StorageTerminal;
 import com.emeraldingot.storagesystem.langauge.Language;
@@ -78,32 +80,18 @@ public class TerminalInteractListener implements Listener {
             return;
         }
 
-        if (event.getPlayer().getLocation().distanceSquared(location) > Math.pow(StorageTerminal.TERMINAL_RANGE, 2)) {
+        // Perto do controlador, ou coberto por um Wireless Access Point com upgrade na rede dele
+        boolean inRange = event.getPlayer().getWorld() == location.getWorld()
+                && event.getPlayer().getLocation().distanceSquared(location) <= Math.pow(StorageTerminal.TERMINAL_RANGE, 2);
+        if (!inRange) {
+            inRange = NetworkManager.wirelessCovers(location, event.getPlayer());
+        }
+        if (!inRange) {
             event.getPlayer().sendMessage(Language.PAIRED_CONTROLLER_RANGE_MESSAGE);
             return;
         }
 
-
-        if (!ControllerManager.getInstance().isOnline(location)) {
-            event.getPlayer().sendMessage(Language.PAIRED_CONTROLLER_OFFLINE_MESSAGE);
-            return;
-        }
-
-        if (ControllerManager.getInstance().isInUse(location)) {
-            event.getPlayer().sendMessage(Language.CONTROLLER_IN_USE_MESSAGE);
-            return;
-        }
-
-
-        // Drive aberto por outro jogador: as células podem sair enquanto o terminal usa
-        if (ControllerManager.getInstance().isDriveOpen(location)) {
-            event.getPlayer().sendMessage(Language.CONTROLLER_IN_USE_MESSAGE);
-            return;
-        }
-
-        // TODO: If player gets disconnected while using controller, it will break
-        event.getPlayer().openInventory(StorageSystemGui.getInventory(event.getPlayer(), StorageCellData.fromController(location)));
-        ControllerManager.getInstance().openController(location, event.getPlayer());
+        TerminalAccess.open(event.getPlayer(), location, false);
 
 
     }

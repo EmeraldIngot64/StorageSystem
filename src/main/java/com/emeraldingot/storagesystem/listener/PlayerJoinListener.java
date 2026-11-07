@@ -21,7 +21,14 @@ public class PlayerJoinListener implements Listener {
             new NamespacedKey(StorageSystem.getInstance(), "storage_import_bus"),
             new NamespacedKey(StorageSystem.getInstance(), "storage_export_bus"),
             new NamespacedKey(StorageSystem.getInstance(), "storage_core"),
-            new NamespacedKey(StorageSystem.getInstance(), "storage_terminal")
+            new NamespacedKey(StorageSystem.getInstance(), "storage_terminal"),
+            new NamespacedKey(StorageSystem.getInstance(), "storage_cable"),
+            new NamespacedKey(StorageSystem.getInstance(), "storage_terminal_block"),
+            new NamespacedKey(StorageSystem.getInstance(), "storage_wireless_block"),
+            new NamespacedKey(StorageSystem.getInstance(), "wireless_upgrade_1"),
+            new NamespacedKey(StorageSystem.getInstance(), "wireless_upgrade_2"),
+            new NamespacedKey(StorageSystem.getInstance(), "wireless_upgrade_3"),
+            new NamespacedKey(StorageSystem.getInstance(), "wireless_upgrade_4")
     );
 
     @EventHandler
