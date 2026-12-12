@@ -19,11 +19,7 @@ public final class PatternStorage {
         Map<String, PatternRecipe> byId = new LinkedHashMap<>();
         for (Barrel drive : NetworkManager.getDrives(controller)) {
             for (ItemStack item : drive.getInventory().getContents()) {
-                NamespacedKey key = CraftingPattern.getRecipeKey(item);
-                if (key == null) {
-                    continue;
-                }
-                PatternRecipe recipe = PatternRecipeFactory.fromKey(key);
+                PatternRecipe recipe = CraftingPattern.resolve(item);
                 if (recipe != null) {
                     byId.putIfAbsent(recipe.id(), recipe);
                 }

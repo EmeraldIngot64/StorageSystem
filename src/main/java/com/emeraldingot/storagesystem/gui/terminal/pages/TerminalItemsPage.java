@@ -95,6 +95,19 @@ public class TerminalItemsPage extends AbstractTerminalPage {
             inventory.setItem(47, craftItem);
         }
 
+        ItemStack encoderItem = new ItemStack(Material.WRITABLE_BOOK);
+        ItemMeta encoderMeta = encoderItem.getItemMeta();
+        encoderMeta.setItemName(org.bukkit.ChatColor.YELLOW + "Pattern Encoder");
+        encoderMeta.setLore(List.of(org.bukkit.ChatColor.GRAY + "Write a recipe on a Blank Pattern"));
+        encoderItem.setItemMeta(encoderMeta);
+        GuiButton encoderButton = new GuiButton(
+                encoderItem,
+                event -> Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () ->
+                        com.emeraldingot.storagesystem.gui.encoder.PatternEncoderGui.openChooser(player))
+        );
+        StorageSystemGui.registerButton(player, encoderButton);
+        inventory.setItem(51, encoderItem);
+
         populateItems(inventory, cellItems, pageNumber);
 
         createNavigationButtons(inventory, player, storageCellData, pageCount, pageNumber, null);

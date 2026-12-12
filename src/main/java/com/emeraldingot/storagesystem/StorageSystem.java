@@ -87,6 +87,7 @@ public class StorageSystem extends JavaPlugin {
         getServer().getPluginManager().registerEvents(new NetworkBlockListener(), this);
         getServer().getPluginManager().registerEvents(new CraftGuiListener(), this);
         getServer().getPluginManager().registerEvents(new AnvilSearch(), this);
+        getServer().getPluginManager().registerEvents(new com.emeraldingot.storagesystem.gui.encoder.PatternEncoderGui(), this);
 
 
 
@@ -125,6 +126,9 @@ public class StorageSystem extends JavaPlugin {
             }
             if (recipeEnabled("terminal")) {
                 new StorageTerminalRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("pattern")) {
+                new BlankPatternRecipe().registerRecipe(this);
             }
             if (recipeEnabled("network")) {
                 new StorageNetworkRecipe().registerRecipe(this);

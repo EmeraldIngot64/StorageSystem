@@ -9,8 +9,8 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class StorageSystemTabCompleter implements TabCompleter {
-    private static final List<String> PLAYER_SUBCOMMANDS = List.of("trust", "untrust", "owner", "info", "priority", "filter", "pattern", "autocraft");
-    private static final List<String> ADMIN_SUBCOMMANDS = List.of("items", "network", "cells", "restore", "claim", "unclaim");
+    private static final List<String> PLAYER_SUBCOMMANDS = List.of("trust", "untrust", "owner", "info", "priority", "filter", "autocraft");
+    private static final List<String> ADMIN_SUBCOMMANDS = List.of("items", "network", "cells", "restore", "claim", "unclaim", "pattern");
     private static final int MAX_SUGGESTIONS = 40;
 
     @Override

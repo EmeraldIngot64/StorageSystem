@@ -33,7 +33,7 @@ public class StorageSystemCommand implements CommandExecutor {
 
     private static final int CELLS_PER_LIST = 20;
     // Subcomandos que jogadores comuns (storagesystem.use) podem usar sobre a própria rede
-    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info", "priority", "filter", "pattern", "autocraft");
+    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info", "priority", "filter", "autocraft");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -481,7 +481,7 @@ public class StorageSystemCommand implements CommandExecutor {
         return material != null && material.isItem() && !material.isAir() ? material : null;
     }
 
-    // /storagesystem pattern <item> [receita]  -> cria um padrão de craft (papel) para guardar num drive da rede
+    // /storagesystem pattern <item> [receita]  -> (admin) cria um padrão pronto, sem gastar Blank Pattern; jogadores usam o codificador do terminal
     private void pattern(CommandSender sender, String[] args) {
         if (!(sender instanceof Player player)) {
             sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
@@ -576,7 +576,7 @@ public class StorageSystemCommand implements CommandExecutor {
 
         var recipes = com.emeraldingot.storagesystem.crafting.PatternStorage.collect(controller);
         if (recipes.isEmpty()) {
-            player.sendMessage(ChatColor.RED + "No crafting patterns in this network. Use /storagesystem pattern <item> and put the paper in a drive.");
+            player.sendMessage(ChatColor.RED + "No crafting patterns in this network. Encode one in the terminal (Pattern Encoder button) and put it in a drive.");
             return;
         }
 

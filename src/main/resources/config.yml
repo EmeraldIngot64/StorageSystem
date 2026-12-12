@@ -49,3 +49,4 @@ recipes:
   bus: true
   terminal: true
   network: true
+  pattern: true   # Blank Pattern (precisa de um para codificar receitas no terminal)

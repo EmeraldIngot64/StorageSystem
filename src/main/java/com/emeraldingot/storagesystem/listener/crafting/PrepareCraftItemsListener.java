@@ -28,6 +28,14 @@ public class PrepareCraftItemsListener implements Listener {
             return;
         }
 
+        // Recipe: Blank Pattern (núcleo no centro)
+        if (com.emeraldingot.storagesystem.item.BlankPattern.isBlank(result)) {
+            if (!StorageCore.isStorageCore(inventory.getItem(5))) {
+                inventory.setResult(null);
+            }
+            return;
+        }
+
         // Recipe: Storage Controller
         if (StorageControllerBlock.isStorageControllerItem(result)) {
             if (!StorageCore.isStorageCore(inventory.getItem(5))) {
