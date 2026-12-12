@@ -52,6 +52,7 @@ public class Language {
     public static String PAIRED_WITH_CONTROLLER_MESSAGE = ChatColor.DARK_AQUA + "" + ChatColor.BOLD + "StorageSystem " + ChatColor.RESET + ChatColor.AQUA + "Successfully paired with controller!";
     public static String PAIRED_CONTROLLER_RANGE_MESSAGE = ChatColor.DARK_RED + "" + ChatColor.BOLD + "StorageSystem " + ChatColor.RESET + ChatColor.RED + "The paired controller is too far away!";
     public static String NO_PERMISSION = ChatColor.DARK_RED + "" + ChatColor.BOLD + "StorageSystem " + ChatColor.RESET + ChatColor.RED + "You do not have permission to use this!";
+    public static String NETWORK_PRIVATE = ChatColor.DARK_RED + "" + ChatColor.BOLD + "StorageSystem " + ChatColor.RESET + ChatColor.RED + "This storage network belongs to another player!";
     public static String CONTROLLER_IN_USE_MESSAGE = ChatColor.DARK_RED + "" + ChatColor.BOLD + "StorageSystem " + ChatColor.RESET + ChatColor.RED + "The paired controller is already in use!";
 
     // Só mensagens de chat/lore de ajuda podem ser traduzidas. Nomes de itens, tags de lore e títulos de GUI
@@ -59,7 +60,7 @@ public class Language {
     private static final String[] TRANSLATABLE = {
             "NO_CONTROLLER_CONNECTED", "TWO_CONTROLLERS", "NO_PAIRED_CONTROLLER_MESSAGE", "REMOVED_CONTROLLER_MESSAGE",
             "PAIRED_CONTROLLER_OFFLINE_MESSAGE", "PAIRED_WITH_CONTROLLER_MESSAGE", "PAIRED_CONTROLLER_RANGE_MESSAGE",
-            "NO_PERMISSION", "CONTROLLER_IN_USE_MESSAGE", "CRAFT_MISSING", "CRAFT_MISSING_INVENTORY",
+            "NO_PERMISSION", "NETWORK_PRIVATE", "CONTROLLER_IN_USE_MESSAGE", "CRAFT_MISSING", "CRAFT_MISSING_INVENTORY",
             "CRAFT_NO_RECIPE", "CRAFT_NO_CELLS", "CRAFT_CELL_CENTER", "CRAFT_CELL_MISSING", "CRAFT_READY"
     };
 

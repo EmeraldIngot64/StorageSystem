@@ -5,6 +5,7 @@ import com.emeraldingot.storagesystem.impl.CellRecovery;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
 import com.emeraldingot.storagesystem.impl.DatabaseManager;
 import com.emeraldingot.storagesystem.impl.ItemsGUI;
+import com.emeraldingot.storagesystem.impl.NetworkAccess;
 import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.impl.StorageCellType;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -28,10 +29,13 @@ import java.util.UUID;
 public class StorageSystemCommand implements CommandExecutor {
 
     private static final int CELLS_PER_LIST = 20;
+    // Subcomandos que jogadores comuns (storagesystem.use) podem usar sobre a própria rede
+    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
-        if (!sender.hasPermission("storagesystem.admin")) {
+        boolean playerSubcommand = args.length > 0 && PLAYER_SUBCOMMANDS.contains(args[0].toLowerCase());
+        if (!sender.hasPermission(playerSubcommand ? "storagesystem.use" : "storagesystem.admin")) {
             sender.sendMessage(ChatColor.RED + "You do not have permission to use this command!");
             // returning false will show the command description, which is not necessary
             return true;
@@ -53,6 +57,11 @@ public class StorageSystemCommand implements CommandExecutor {
             case "network" -> network(sender);
             case "cells" -> cells(sender, args);
             case "restore" -> restore(sender, args);
+            case "trust" -> trust(sender, args, true);
+            case "untrust" -> trust(sender, args, false);
+            case "owner" -> owner(sender);
+            case "claim" -> claim(sender, args);
+            case "unclaim" -> unclaim(sender);
             default -> {
                 sender.sendMessage(ChatColor.RED + "Unknown subcommand: " + args[0]);
                 return false;
@@ -170,5 +179,148 @@ public class StorageSystemCommand implements CommandExecutor {
         player.sendMessage(ChatColor.GREEN + "Restored cell " + uuid + " as " + tier.name() + " (" + used + " bytes used).");
         Bukkit.getLogger().info("[StorageSystem] " + player.getName() + " restored cell " + uuid + " as " + tier.name()
                 + (force ? " (forced)" : ""));
+    }
+
+    // ---------- Redes privadas ----------
+
+    // Controller da rede que o jogador está olhando (o próprio controller, um cabo, drive, bus...)
+    private Location targetController(Player player) {
+        Block target = player.getTargetBlockExact(8);
+        if (target == null) {
+            player.sendMessage(ChatColor.RED + "Look at a block of the storage network.");
+            return null;
+        }
+        Set<Location> controllers = NetworkManager.findControllers(target);
+        if (controllers.isEmpty()) {
+            player.sendMessage(ChatColor.RED + "That block is not connected to a controller.");
+            return null;
+        }
+        return controllers.iterator().next();
+    }
+
+    private String nameOf(UUID uuid) {
+        if (uuid == null) {
+            return "nobody";
+        }
+        String name = Bukkit.getOfflinePlayer(uuid).getName();
+        return name != null ? name : uuid.toString();
+    }
+
+    // /storagesystem owner -> dono e jogadores de confiança da rede à vista
+    private void owner(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        Location controller = targetController(player);
+        if (controller == null) {
+            return;
+        }
+        UUID owner = NetworkAccess.getOwner(controller);
+        if (owner == null) {
+            player.sendMessage(ChatColor.YELLOW + "This network has no owner: anyone can use it.");
+            return;
+        }
+        StringBuilder trusted = new StringBuilder();
+        for (UUID id : NetworkAccess.getTrusted(controller)) {
+            if (trusted.length() > 0) {
+                trusted.append(", ");
+            }
+            trusted.append(nameOf(id));
+        }
+        player.sendMessage(ChatColor.YELLOW + "Owner: " + ChatColor.WHITE + nameOf(owner)
+                + ChatColor.YELLOW + "  Trusted: " + ChatColor.WHITE + (trusted.length() == 0 ? "none" : trusted));
+    }
+
+    // /storagesystem trust|untrust <jogador> -> só o dono (ou admin) mexe na lista
+    private void trust(CommandSender sender, String[] args, boolean add) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(ChatColor.RED + "Usage: /storagesystem " + args[0] + " <player>");
+            return;
+        }
+        Location controller = targetController(player);
+        if (controller == null) {
+            return;
+        }
+
+        UUID owner = NetworkAccess.getOwner(controller);
+        if (owner == null) {
+            player.sendMessage(ChatColor.YELLOW + "This network has no owner, so it is open to everyone. Ask an admin to /storagesystem claim it.");
+            return;
+        }
+        if (!owner.equals(player.getUniqueId()) && !player.hasPermission("storagesystem.admin")) {
+            player.sendMessage(ChatColor.RED + "Only the owner of this network can change who is trusted.");
+            return;
+        }
+
+        org.bukkit.OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+        if (target == null) {
+            target = Bukkit.getOfflinePlayer(args[1]);
+            if (!target.hasPlayedBefore()) {
+                player.sendMessage(ChatColor.RED + "Player " + args[1] + " has never joined this server.");
+                return;
+            }
+        }
+        if (target.getUniqueId().equals(owner)) {
+            player.sendMessage(ChatColor.RED + "The owner always has access.");
+            return;
+        }
+
+        Set<UUID> trusted = NetworkAccess.getTrusted(controller);
+        boolean changed = add ? trusted.add(target.getUniqueId()) : trusted.remove(target.getUniqueId());
+        if (!changed) {
+            player.sendMessage(ChatColor.YELLOW + args[1] + (add ? " is already trusted." : " was not trusted."));
+            return;
+        }
+        NetworkAccess.setTrusted(controller, trusted);
+        player.sendMessage(ChatColor.GREEN + args[1] + (add ? " can now use this network." : " can no longer use this network."));
+    }
+
+    // /storagesystem claim [jogador] -> admin define o dono de uma rede (ex.: controllers antigos, sem dono)
+    private void claim(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        Location controller = targetController(player);
+        if (controller == null) {
+            return;
+        }
+
+        UUID newOwner = player.getUniqueId();
+        if (args.length > 1) {
+            org.bukkit.OfflinePlayer target = Bukkit.getPlayerExact(args[1]);
+            if (target == null) {
+                target = Bukkit.getOfflinePlayer(args[1]);
+                if (!target.hasPlayedBefore()) {
+                    player.sendMessage(ChatColor.RED + "Player " + args[1] + " has never joined this server.");
+                    return;
+                }
+            }
+            newOwner = target.getUniqueId();
+        }
+
+        NetworkAccess.setOwner(controller, newOwner);
+        player.sendMessage(ChatColor.GREEN + "Network owner is now " + nameOf(newOwner) + ".");
+        Bukkit.getLogger().info("[StorageSystem] " + player.getName() + " set the owner of the controller at "
+                + controller.getBlockX() + "," + controller.getBlockY() + "," + controller.getBlockZ() + " to " + nameOf(newOwner));
+    }
+
+    // /storagesystem unclaim -> admin abre a rede a todos de novo
+    private void unclaim(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        Location controller = targetController(player);
+        if (controller == null) {
+            return;
+        }
+        NetworkAccess.setOwner(controller, null);
+        player.sendMessage(ChatColor.GREEN + "This network is open to everyone again.");
     }
 }

@@ -19,6 +19,10 @@ public final class TerminalAccess {
             return false;
         }
 
+        if (!NetworkAccess.checkAndWarn(player, java.util.List.of(controller))) {
+            return false;
+        }
+
         if (!manager.isOnline(controller)) {
             player.sendMessage(Language.PAIRED_CONTROLLER_OFFLINE_MESSAGE);
             return false;

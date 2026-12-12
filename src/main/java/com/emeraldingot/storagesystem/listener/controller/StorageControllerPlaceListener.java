@@ -3,6 +3,7 @@ package com.emeraldingot.storagesystem.listener.controller;
 
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
+import com.emeraldingot.storagesystem.impl.NetworkAccess;
 import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.langauge.Language;
 import com.emeraldingot.storagesystem.StorageSystem;
@@ -55,6 +56,10 @@ public class StorageControllerPlaceListener implements Listener {
         Dispenser dispenser = (Dispenser) block.getState();
 
         dispenser.getPersistentDataContainer().set(StorageControllerBlock.CONTROLLER_KEY, PersistentDataType.BYTE, (byte) 0);
+
+        if (NetworkAccess.isEnabled()) {
+            NetworkAccess.stampOwner(dispenser, event.getPlayer().getUniqueId());
+        }
 
         dispenser.update();
 

@@ -2,6 +2,10 @@
 language: en_US
 # Idioma das mensagens de chat (en_US ou pt_BR; veja a pasta messages/)
 messages-language: en_US
+
+# Redes privadas: quem coloca o controller vira o dono; só ele e quem ele autorizar (/storagesystem trust)
+# usam terminais, drives e buses da rede. Controllers antigos (sem dono) continuam abertos até um admin usar /storagesystem claim.
+private-networks: true
 data-version: 1
 
 # Buses de import/export: intervalo em ticks e itens movidos por ciclo

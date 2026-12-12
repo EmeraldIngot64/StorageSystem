@@ -72,6 +72,11 @@ public class StorageDriveListener implements Listener {
             return;
         }
 
+        if (!com.emeraldingot.storagesystem.impl.NetworkAccess.checkAndWarn(event.getPlayer(), ControllerManager.getInstance().getControllersAround(block.getLocation()))) {
+            event.setCancelled(true);
+            return;
+        }
+
         closeTerminalsAround(block.getLocation());
 
         // Dropa as células explicitamente: setDropItems(false) pode engolir o conteúdo do barril
@@ -152,6 +157,11 @@ public class StorageDriveListener implements Listener {
 
         // Terminal em uso: tirar célula agora quebraria a contagem
         Location location = event.getInventory().getLocation();
+        if (event.getPlayer() instanceof Player opener
+                && !com.emeraldingot.storagesystem.impl.NetworkAccess.checkAndWarn(opener, ControllerManager.getInstance().getControllersAround(location))) {
+            event.setCancelled(true);
+            return;
+        }
         for (Location controller : ControllerManager.getInstance().getControllersAround(location)) {
             if (ControllerManager.getInstance().isInUse(controller)) {
                 event.setCancelled(true);

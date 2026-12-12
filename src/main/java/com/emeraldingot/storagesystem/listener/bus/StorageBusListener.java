@@ -87,6 +87,11 @@ public class StorageBusListener implements Listener {
             return;
         }
 
+        if (!com.emeraldingot.storagesystem.impl.NetworkAccess.checkAndWarn(event.getPlayer(), com.emeraldingot.storagesystem.impl.NetworkManager.findControllers(block))) {
+            event.setCancelled(true);
+            return;
+        }
+
         StorageBusBlock.BusType type = StorageBusBlock.getType((Dropper) block.getState());
         event.setDropItems(false);
         if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {
@@ -138,6 +143,10 @@ public class StorageBusListener implements Listener {
         Player player = (Player) event.getPlayer();
         if (!player.hasPermission("storagesystem.use")) {
             player.sendMessage(Language.NO_PERMISSION);
+            return;
+        }
+
+        if (!com.emeraldingot.storagesystem.impl.NetworkAccess.checkAndWarn(player, com.emeraldingot.storagesystem.impl.NetworkManager.findControllers(dropper.getBlock()))) {
             return;
         }
 

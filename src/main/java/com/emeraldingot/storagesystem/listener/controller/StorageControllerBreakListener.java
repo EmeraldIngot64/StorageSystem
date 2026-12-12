@@ -39,6 +39,11 @@ public class StorageControllerBreakListener implements Listener {
             return;
         }
 
+        if (!com.emeraldingot.storagesystem.impl.NetworkAccess.checkAndWarn(event.getPlayer(), java.util.List.of(block.getLocation()))) {
+            event.setCancelled(true);
+            return;
+        }
+
 
         event.setDropItems(false);
         if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {

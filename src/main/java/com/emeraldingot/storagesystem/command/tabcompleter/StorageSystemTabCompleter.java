@@ -8,25 +8,41 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class StorageSystemTabCompleter implements TabCompleter {
-    private static final List<String> SUBCOMMANDS = List.of("items", "network", "cells", "restore");
+    private static final List<String> PLAYER_SUBCOMMANDS = List.of("trust", "untrust", "owner");
+    private static final List<String> ADMIN_SUBCOMMANDS = List.of("items", "network", "cells", "restore", "claim", "unclaim");
 
     @Override
     public List<String> onTabComplete(CommandSender commandSender, Command command, String s, String[] strings) {
         List<String> argumentList = new ArrayList<>();
 
-        if (!commandSender.hasPermission("storagesystem.admin")) {
+        boolean admin = commandSender.hasPermission("storagesystem.admin");
+        if (!admin && !commandSender.hasPermission("storagesystem.use")) {
             return argumentList;
         }
 
         if (strings.length == 1) {
-            for (String sub : SUBCOMMANDS) {
-                if (sub.startsWith(strings[0].toLowerCase())) {
+            String typed = strings[0].toLowerCase();
+            for (String sub : PLAYER_SUBCOMMANDS) {
+                if (sub.startsWith(typed)) {
                     argumentList.add(sub);
                 }
             }
-        } else if (strings.length == 2 && strings[0].equalsIgnoreCase("cells")) {
-            argumentList.add("unlocated");
-        } else if (strings.length == 3 && strings[0].equalsIgnoreCase("restore")) {
+            if (admin) {
+                for (String sub : ADMIN_SUBCOMMANDS) {
+                    if (sub.startsWith(typed)) {
+                        argumentList.add(sub);
+                    }
+                }
+            }
+        } else if (strings.length == 2) {
+            String sub = strings[0].toLowerCase();
+            if (List.of("trust", "untrust").contains(sub) || (admin && sub.equals("claim"))) {
+                return null; // nomes dos jogadores online
+            }
+            if (admin && sub.equals("cells")) {
+                argumentList.add("unlocated");
+            }
+        } else if (strings.length == 3 && admin && strings[0].equalsIgnoreCase("restore")) {
             argumentList.add("force");
         }
 
