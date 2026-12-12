@@ -25,3 +25,27 @@ wireless-range-t4: -1
 #   cable: "http://textures.minecraft.net/texture/..."
 #   terminal: "..."
 #   wireless: "..."
+
+# Capacidade de cada tier de célula, em "bytes" (um item que empilha até 64 ocupa 1 byte; um que não empilha, 64).
+# Valores entre 64 e 1000000000. Mudar isto só altera o limite: nenhum item guardado é removido, mas uma célula
+# que já tem mais do que o novo limite deixa de aceitar itens até esvaziar.
+cell-capacity:
+  1k: 1024
+  4k: 4096
+  16k: 16384
+  64k: 65536
+  256k: 262144
+
+# Receitas: false desliga o craft (itens que já existem continuam funcionando). Requer reiniciar o servidor.
+recipes:
+  core: true
+  cell-1k: true
+  cell-4k: true
+  cell-16k: true
+  cell-64k: true
+  cell-256k: true
+  controller: true
+  drive: true
+  bus: true
+  terminal: true
+  network: true

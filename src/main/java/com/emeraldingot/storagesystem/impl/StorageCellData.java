@@ -73,7 +73,7 @@ public class StorageCellData {
     }
 
     private static int bytesLeft(ItemStack cell) {
-        return StorageCell.getCapacity(cell) - StorageCell.getBytesUsed(cell);
+        return Math.max(0, StorageCell.getCapacity(cell) - StorageCell.getBytesUsed(cell));
     }
 
     private static int bytesPerItem(ItemStack itemStack) {

@@ -43,6 +43,11 @@ public class StorageSystem extends JavaPlugin {
 
     public UUID cellUUID;
 
+    // recipes.<nome>: false no config desliga a receita (itens já craftados continuam funcionando)
+    private boolean recipeEnabled(String name) {
+        return getConfig().getBoolean("recipes." + name, true);
+    }
+
     @Override
     public void onEnable() {
         instance = this;
@@ -50,6 +55,14 @@ public class StorageSystem extends JavaPlugin {
         getLogger().info("onEnable is called!");
         ControllerFileManager.getInstance().initData(this);
         com.emeraldingot.storagesystem.langauge.Language.load(this);
+
+        // Capacidades por tier (cell-capacity.* no config); antes das receitas, cujos resultados mostram a capacidade
+        for (com.emeraldingot.storagesystem.impl.StorageCellType rejected : com.emeraldingot.storagesystem.impl.StorageCellType.applyCapacities(
+                type -> getConfig().getInt("cell-capacity." + type.getConfigName(), type.getDefaultCapacity()))) {
+            getLogger().warning("cell-capacity." + rejected.getConfigName() + " must be between "
+                    + com.emeraldingot.storagesystem.impl.StorageCellType.MIN_CAPACITY + " and "
+                    + com.emeraldingot.storagesystem.impl.StorageCellType.MAX_CAPACITY + "; using the default");
+        }
 
         // Events
         getServer().getPluginManager().registerEvents(new ItemsGuiClickListener(), this);
@@ -83,17 +96,39 @@ public class StorageSystem extends JavaPlugin {
 
         // Recipes
         try {
-            new StorageCoreRecipe().registerRecipe(this);
-            new StorageCell1KRecipe().registerRecipe(this);
-            new StorageCell4KRecipe().registerRecipe(this);
-            new StorageCell16KRecipe().registerRecipe(this);
-            new StorageCell64KRecipe().registerRecipe(this);
-            new StorageCell256KRecipe().registerRecipe(this);
-            new StorageControllerRecipe().registerRecipe(this);
-            new StorageDriveRecipe().registerRecipe(this);
-            new StorageBusRecipe().registerRecipe(this);
-            new StorageTerminalRecipe().registerRecipe(this);
-            new StorageNetworkRecipe().registerRecipe(this);
+            if (recipeEnabled("core")) {
+                new StorageCoreRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("cell-1k")) {
+                new StorageCell1KRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("cell-4k")) {
+                new StorageCell4KRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("cell-16k")) {
+                new StorageCell16KRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("cell-64k")) {
+                new StorageCell64KRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("cell-256k")) {
+                new StorageCell256KRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("controller")) {
+                new StorageControllerRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("drive")) {
+                new StorageDriveRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("bus")) {
+                new StorageBusRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("terminal")) {
+                new StorageTerminalRecipe().registerRecipe(this);
+            }
+            if (recipeEnabled("network")) {
+                new StorageNetworkRecipe().registerRecipe(this);
+            }
         } catch (MalformedURLException e) {
             throw new RuntimeException(e);
         }
