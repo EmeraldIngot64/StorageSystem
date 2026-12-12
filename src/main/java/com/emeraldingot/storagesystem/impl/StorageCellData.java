@@ -86,7 +86,10 @@ public class StorageCellData {
         Location excluded = inventory.getLocation();
         List<External> remaining = new ArrayList<>();
         for (External external : externals) {
-            if (excluded == null || !excluded.equals(external.inventory().getLocation())) {
+            // Mesmo objeto, ou mesma posição no mundo (cada getInventory() pode devolver um wrapper novo)
+            boolean same = external.inventory() == inventory
+                    || (excluded != null && excluded.equals(external.inventory().getLocation()));
+            if (!same) {
                 remaining.add(external);
             }
         }

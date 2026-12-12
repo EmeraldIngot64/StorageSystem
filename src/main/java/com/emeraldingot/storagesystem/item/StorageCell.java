@@ -59,7 +59,8 @@ public abstract class StorageCell {
         }
 
         ItemMeta itemMeta = itemStack.getItemMeta();
-        if (itemMeta.getLore() == null) {
+        // AIR e itens sem meta não podem ser células antigas
+        if (itemMeta == null || itemMeta.getLore() == null) {
             return false;
         }
 
@@ -68,7 +69,7 @@ public abstract class StorageCell {
             return false;
         }
 
-        if (!itemMeta.getItemName().endsWith("Storage Cell")) {
+        if (!itemMeta.hasItemName() || !itemMeta.getItemName().endsWith("Storage Cell")) {
             return false;
         }
 

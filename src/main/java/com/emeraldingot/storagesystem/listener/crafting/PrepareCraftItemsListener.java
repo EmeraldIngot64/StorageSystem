@@ -50,36 +50,37 @@ public class PrepareCraftItemsListener implements Listener {
             return;
         }
 
-        ItemStack centerItem = inventory.getItem(5);
-
-        // Recipe: 1k cell (núcleo no centro)
-        if (resultType == StorageCellType.CELL_1K) {
-            if (!StorageCore.isStorageCore(centerItem)) {
-                inventory.setResult(null);
-            }
-            return;
-        }
-
-        // Recipes: 4k..256k — o centro precisa ser a célula do tier anterior
-        StorageCellType required = resultType.previous();
-        if (required == null) {
-            return;
-        }
-
-        StorageCellType centerType = getCellType(centerItem);
-        if (centerType == null && centerItem != null && StorageCell.isLegacy(centerItem)) {
-            // isStorageCell migra células antigas (lore) para PDC
-            if (StorageCell.isStorageCell(centerItem)) {
-                centerType = getCellType(centerItem);
-            }
-        }
-
-        if (centerType != required) {
+        if (!isCellRecipeAllowed(resultType, inventory.getItem(5))) {
             inventory.setResult(null);
         }
     }
 
-    private static StorageCellType getCellType(ItemStack stack) {
+    /**
+     * O centro da grade combina com a célula que a receita produz? A 1K pede o Storage Core; as demais, a célula do
+     * tier anterior. Separado do evento para poder ser testado com itens reais.
+     */
+    static boolean isCellRecipeAllowed(StorageCellType resultType, ItemStack center) {
+        if (resultType == StorageCellType.CELL_1K) {
+            return StorageCore.isStorageCore(center);
+        }
+
+        StorageCellType required = resultType.previous();
+        if (required == null) {
+            return true;
+        }
+
+        StorageCellType centerType = getCellType(center);
+        if (centerType == null && center != null && StorageCell.isLegacy(center)) {
+            // isStorageCell migra células antigas (lore) para PDC
+            if (StorageCell.isStorageCell(center)) {
+                centerType = getCellType(center);
+            }
+        }
+
+        return centerType == required;
+    }
+
+    static StorageCellType getCellType(ItemStack stack) {
         if (stack == null || !stack.hasItemMeta()) {
             return null;
         }
