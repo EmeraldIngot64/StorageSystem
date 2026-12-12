@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.emeraldingot.storagesystem"
-version = "3.5.0"
+version = "3.6.0"
 
 repositories {
     mavenLocal()

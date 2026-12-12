@@ -185,15 +185,17 @@ public class StorageDriveListener implements Listener {
             return;
         }
 
-        // Só células entram no drive
+        // Só células e padrões de craft entram no drive
         if (event.getClickedInventory() == top) {
             ItemStack cursor = event.getCursor();
-            if (cursor.getType() != Material.AIR && !StorageCell.isStorageCell(cursor)) {
+            if (cursor.getType() != Material.AIR && !StorageCell.isStorageCell(cursor)
+                    && !com.emeraldingot.storagesystem.crafting.CraftingPattern.isPattern(cursor)) {
                 event.setCancelled(true);
                 return;
             }
         } else if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
-            if (!StorageCell.isStorageCell(event.getCurrentItem())) {
+            if (!StorageCell.isStorageCell(event.getCurrentItem())
+                    && !com.emeraldingot.storagesystem.crafting.CraftingPattern.isPattern(event.getCurrentItem())) {
                 event.setCancelled(true);
                 return;
             }

@@ -17,6 +17,7 @@ import net.md_5.bungee.api.chat.hover.content.Text;
 import org.bukkit.Bukkit;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
+import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.command.Command;
 import org.bukkit.command.CommandExecutor;
@@ -32,7 +33,7 @@ public class StorageSystemCommand implements CommandExecutor {
 
     private static final int CELLS_PER_LIST = 20;
     // Subcomandos que jogadores comuns (storagesystem.use) podem usar sobre a própria rede
-    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info", "priority", "filter");
+    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info", "priority", "filter", "pattern", "autocraft");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -67,6 +68,8 @@ public class StorageSystemCommand implements CommandExecutor {
             case "filter" -> filter(sender, args);
             case "claim" -> claim(sender, args);
             case "unclaim" -> unclaim(sender);
+            case "pattern" -> pattern(sender, args);
+            case "autocraft" -> autocraft(sender, args);
             default -> {
                 sender.sendMessage(ChatColor.RED + "Unknown subcommand: " + args[0]);
                 return false;
@@ -468,6 +471,132 @@ public class StorageSystemCommand implements CommandExecutor {
                         + ". Items already stored stay in the cell; the filter only affects new items.");
             }
             default -> player.sendMessage(ChatColor.RED + "Usage: /storagesystem filter <add|remove|clear|list> [item]");
+        }
+    }
+
+    // ---------- Padrões e craft automático ----------
+
+    private static Material parseMaterial(String name) {
+        Material material = Material.matchMaterial(name);
+        return material != null && material.isItem() && !material.isAir() ? material : null;
+    }
+
+    // /storagesystem pattern <item> [receita]  -> cria um padrão de craft (papel) para guardar num drive da rede
+    private void pattern(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(ChatColor.YELLOW + "Usage: /storagesystem pattern <item> [recipe number]");
+            return;
+        }
+        Material material = parseMaterial(args[1]);
+        if (material == null) {
+            player.sendMessage(ChatColor.RED + "Unknown item: " + args[1]);
+            return;
+        }
+
+        var options = com.emeraldingot.storagesystem.crafting.PatternRecipeFactory.recipesFor(material);
+        if (options.isEmpty()) {
+            player.sendMessage(ChatColor.RED + "There is no simple crafting recipe for " + material.name().toLowerCase() + ".");
+            return;
+        }
+
+        int index = 0;
+        if (args.length >= 3) {
+            try {
+                index = Integer.parseInt(args[2]) - 1;
+            } catch (NumberFormatException e) {
+                player.sendMessage(ChatColor.RED + "The recipe number must be a whole number.");
+                return;
+            }
+        }
+        if (index < 0 || index >= options.size()) {
+            player.sendMessage(ChatColor.RED + "Choose a recipe from 1 to " + options.size() + ".");
+            return;
+        }
+        if (args.length < 3 && options.size() > 1) {
+            player.sendMessage(ChatColor.YELLOW + "" + options.size() + " recipes make this item; using #1. "
+                    + "Use /storagesystem pattern " + args[1] + " <2.." + options.size() + "> for another.");
+        }
+
+        var chosen = options.get(index);
+        ItemStack pattern = com.emeraldingot.storagesystem.crafting.CraftingPattern.create(chosen.getValue(), chosen.getKey());
+        var leftover = player.getInventory().addItem(pattern);
+        leftover.values().forEach(item -> player.getWorld().dropItem(player.getLocation(), item));
+        player.sendMessage(ChatColor.GREEN + "Pattern created. Put it in a Storage Drive of the network.");
+    }
+
+    // /storagesystem autocraft <item> [quantidade]  -> fabrica usando os padrões da rede e o que há guardado
+    private void autocraft(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(ChatColor.YELLOW + "Usage: /storagesystem autocraft <item> [amount]");
+            return;
+        }
+        Material material = parseMaterial(args[1]);
+        if (material == null) {
+            player.sendMessage(ChatColor.RED + "Unknown item: " + args[1]);
+            return;
+        }
+        int amount = 1;
+        if (args.length >= 3) {
+            try {
+                amount = Integer.parseInt(args[2]);
+            } catch (NumberFormatException e) {
+                player.sendMessage(ChatColor.RED + "The amount must be a whole number.");
+                return;
+            }
+        }
+        if (amount < 1 || amount > 100_000) {
+            player.sendMessage(ChatColor.RED + "The amount must be between 1 and 100000.");
+            return;
+        }
+
+        Location controller = targetController(player);
+        if (controller == null) {
+            return;
+        }
+        if (!NetworkAccess.checkAndWarn(player, List.of(controller))) {
+            return;
+        }
+        if (!ControllerManager.getInstance().isOnline(controller)) {
+            player.sendMessage(ChatColor.RED + "The network is offline: it has no storage cell.");
+            return;
+        }
+        if (ControllerManager.getInstance().isDriveOpen(controller)
+                || ControllerManager.getInstance().getControllersInUse().contains(controller)) {
+            player.sendMessage(ChatColor.RED + "The network is in use right now. Try again in a moment.");
+            return;
+        }
+
+        var recipes = com.emeraldingot.storagesystem.crafting.PatternStorage.collect(controller);
+        if (recipes.isEmpty()) {
+            player.sendMessage(ChatColor.RED + "No crafting patterns in this network. Use /storagesystem pattern <item> and put the paper in a drive.");
+            return;
+        }
+
+        var data = com.emeraldingot.storagesystem.impl.StorageCellData.fromController(controller);
+        var result = com.emeraldingot.storagesystem.crafting.AutoCraft.run(data, recipes, material, amount);
+        var plan = result.plan();
+        if (!result.success()) {
+            player.sendMessage(ChatColor.RED + plan.reason());
+            plan.missing().forEach((name, missing) -> player.sendMessage(ChatColor.GRAY + " - missing "
+                    + ChatColor.WHITE + missing + "x " + name.toLowerCase().replace('_', ' ')));
+            return;
+        }
+
+        player.sendMessage(ChatColor.GREEN + "Crafted " + amount + "x " + material.name().toLowerCase().replace('_', ' ')
+                + ChatColor.GRAY + " in " + plan.crafts() + " crafting step(s).");
+        for (ItemStack item : result.overflow()) {
+            player.getInventory().addItem(item).values().forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest));
+        }
+        if (!result.overflow().isEmpty()) {
+            player.sendMessage(ChatColor.YELLOW + "The storage is full: some of the result was given to you.");
         }
     }
 }
