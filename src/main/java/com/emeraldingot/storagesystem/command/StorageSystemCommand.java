@@ -6,6 +6,7 @@ import com.emeraldingot.storagesystem.impl.ControllerManager;
 import com.emeraldingot.storagesystem.impl.DatabaseManager;
 import com.emeraldingot.storagesystem.impl.ItemsGUI;
 import com.emeraldingot.storagesystem.impl.NetworkAccess;
+import com.emeraldingot.storagesystem.impl.NetworkInfo;
 import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.impl.StorageCellType;
 import net.md_5.bungee.api.chat.ClickEvent;
@@ -30,7 +31,7 @@ public class StorageSystemCommand implements CommandExecutor {
 
     private static final int CELLS_PER_LIST = 20;
     // Subcomandos que jogadores comuns (storagesystem.use) podem usar sobre a própria rede
-    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner");
+    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -60,6 +61,7 @@ public class StorageSystemCommand implements CommandExecutor {
             case "trust" -> trust(sender, args, true);
             case "untrust" -> trust(sender, args, false);
             case "owner" -> owner(sender);
+            case "info" -> info(sender);
             case "claim" -> claim(sender, args);
             case "unclaim" -> unclaim(sender);
             default -> {
@@ -322,5 +324,59 @@ public class StorageSystemCommand implements CommandExecutor {
         }
         NetworkAccess.setOwner(controller, null);
         player.sendMessage(ChatColor.GREEN + "This network is open to everyone again.");
+    }
+
+    // ---------- Status da rede ----------
+
+    // /storagesystem info -> resumo da rede à vista: dono, online, células, ocupação e peças ligadas
+    private void info(CommandSender sender) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        Location controller = targetController(player);
+        if (controller == null) {
+            return;
+        }
+        if (!NetworkAccess.checkAndWarn(player, java.util.List.of(controller))) {
+            return;
+        }
+
+        ControllerManager manager = ControllerManager.getInstance();
+        List<ItemStack> cells = manager.getCells(controller);
+
+        UUID owner = NetworkAccess.getOwner(controller);
+        player.sendMessage(ChatColor.GOLD + "" + ChatColor.BOLD + "Storage network"
+                + ChatColor.RESET + ChatColor.GRAY + " @ " + controller.getBlockX() + "," + controller.getBlockY() + "," + controller.getBlockZ());
+        player.sendMessage(ChatColor.YELLOW + "Status: " + (cells.isEmpty() ? ChatColor.RED + "OFFLINE (no cells)" : ChatColor.GREEN + "ONLINE")
+                + ChatColor.YELLOW + "   Owner: " + ChatColor.WHITE + (owner == null ? "none (open)" : nameOf(owner)));
+        player.sendMessage(ChatColor.YELLOW + "Cables: " + ChatColor.WHITE
+                + NetworkManager.cableNetwork(NetworkManager.adjacentBlocks(controller)).size()
+                + ChatColor.YELLOW + "  Drives: " + ChatColor.WHITE + NetworkManager.getDrives(controller).size()
+                + ChatColor.YELLOW + "  Buses: " + ChatColor.WHITE + NetworkManager.getBuses(controller).size()
+                + ChatColor.YELLOW + "  Wireless: " + ChatColor.WHITE + NetworkManager.getWirelessNodes(controller).size());
+
+        long totalUsed = 0;
+        long totalCapacity = 0;
+        int index = 1;
+        for (ItemStack cell : cells) {
+            int used = com.emeraldingot.storagesystem.item.StorageCell.getBytesUsed(cell);
+            int capacity = com.emeraldingot.storagesystem.item.StorageCell.getCapacity(cell);
+            totalUsed += used;
+            totalCapacity += capacity;
+
+            int percent = NetworkInfo.percent(used, capacity);
+            String type = cell.getItemMeta().getPersistentDataContainer().get(
+                    com.emeraldingot.storagesystem.item.StorageCell.CELL_TYPE_KEY, org.bukkit.persistence.PersistentDataType.STRING);
+            player.sendMessage(ChatColor.GRAY + " " + index++ + ". " + ChatColor.WHITE + (type == null ? "?" : type.replace("CELL_", ""))
+                    + " " + NetworkInfo.colorFor(percent) + NetworkInfo.bar(used, capacity, 12)
+                    + ChatColor.GRAY + " " + percent + "% (" + used + "/" + capacity + ")");
+        }
+
+        if (!cells.isEmpty()) {
+            int percent = NetworkInfo.percent(totalUsed, totalCapacity);
+            player.sendMessage(ChatColor.YELLOW + "Total: " + NetworkInfo.colorFor(percent) + NetworkInfo.bar(totalUsed, totalCapacity, 20)
+                    + ChatColor.GRAY + " " + percent + "% (" + totalUsed + "/" + totalCapacity + " bytes)");
+        }
     }
 }
