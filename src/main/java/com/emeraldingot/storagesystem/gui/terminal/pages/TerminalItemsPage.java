@@ -95,6 +95,19 @@ public class TerminalItemsPage extends AbstractTerminalPage {
             inventory.setItem(47, craftItem);
         }
 
+        ItemStack autocraftItem = new ItemStack(Material.KNOWLEDGE_BOOK);
+        ItemMeta autocraftMeta = autocraftItem.getItemMeta();
+        autocraftMeta.setItemName(org.bukkit.ChatColor.GOLD + "Autocraft");
+        autocraftMeta.setLore(List.of(org.bukkit.ChatColor.GRAY + "Craft from the network's patterns", org.bukkit.ChatColor.GRAY + "or keep an amount in stock"));
+        autocraftItem.setItemMeta(autocraftMeta);
+        GuiButton autocraftButton = new GuiButton(
+                autocraftItem,
+                event -> Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () ->
+                        com.emeraldingot.storagesystem.gui.autocraft.AutocraftGui.openList(player, storageCellData, 0))
+        );
+        StorageSystemGui.registerButton(player, autocraftButton);
+        inventory.setItem(48, autocraftItem);
+
         ItemStack encoderItem = new ItemStack(Material.WRITABLE_BOOK);
         ItemMeta encoderMeta = encoderItem.getItemMeta();
         encoderMeta.setItemName(org.bukkit.ChatColor.YELLOW + "Pattern Encoder");

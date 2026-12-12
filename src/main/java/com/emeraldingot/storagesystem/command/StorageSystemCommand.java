@@ -576,29 +576,8 @@ public class StorageSystemCommand implements CommandExecutor {
         }
 
         var recipes = com.emeraldingot.storagesystem.crafting.PatternStorage.collect(controller);
-        if (recipes.isEmpty()) {
-            player.sendMessage(ChatColor.RED + "No crafting patterns in this network. Encode one in the terminal (Pattern Encoder button) and put it in a drive.");
-            return;
-        }
-
         var data = com.emeraldingot.storagesystem.impl.StorageCellData.fromController(controller);
-        var result = com.emeraldingot.storagesystem.crafting.AutoCraft.run(data, recipes, material, amount);
-        var plan = result.plan();
-        if (!result.success()) {
-            player.sendMessage(ChatColor.RED + plan.reason());
-            plan.missing().forEach((name, missing) -> player.sendMessage(ChatColor.GRAY + " - missing "
-                    + ChatColor.WHITE + missing + "x " + name.toLowerCase().replace('_', ' ')));
-            return;
-        }
-
-        player.sendMessage(ChatColor.GREEN + "Crafted " + amount + "x " + material.name().toLowerCase().replace('_', ' ')
-                + ChatColor.GRAY + " in " + plan.crafts() + " crafting step(s).");
-        for (ItemStack item : result.overflow()) {
-            player.getInventory().addItem(item).values().forEach(rest -> player.getWorld().dropItem(player.getLocation(), rest));
-        }
-        if (!result.overflow().isEmpty()) {
-            player.sendMessage(ChatColor.YELLOW + "The storage is full: some of the result was given to you.");
-        }
+        com.emeraldingot.storagesystem.crafting.AutoCraftService.run(player, data, recipes, material, amount);
     }
 
     // /storagesystem keep <item> <quantidade> | keep remove <item> | keep list

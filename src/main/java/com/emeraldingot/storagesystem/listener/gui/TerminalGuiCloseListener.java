@@ -39,7 +39,7 @@ public class TerminalGuiCloseListener implements Listener {
                     && other.getStorageCellData().getControllerLocation().equals(controllerLocation)) {
                 return;
             }
-            if (AnvilSearch.hasSession(player) || com.emeraldingot.storagesystem.impl.RecipeBrowserLink.isBrowsing(player)) {
+            if (AnvilSearch.hasSession(player) || com.emeraldingot.storagesystem.gui.autocraft.AutocraftGui.isOpen(player) || com.emeraldingot.storagesystem.impl.RecipeBrowserLink.isBrowsing(player)) {
                 return;
             }
             ControllerManager manager = ControllerManager.getInstance();
