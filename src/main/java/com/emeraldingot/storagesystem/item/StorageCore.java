@@ -37,6 +37,10 @@ public class StorageCore {
     }
 
     public static boolean isStorageCore(ItemStack itemStack) {
+        if (itemStack == null) {
+            return false;
+        }
+
         ItemStack storageCore = getStack();
 
         if (itemStack.getType() != storageCore.getType()) {

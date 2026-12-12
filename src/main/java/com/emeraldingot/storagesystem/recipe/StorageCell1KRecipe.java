@@ -23,7 +23,7 @@ public class StorageCell1KRecipe implements Recipe {
         shapedRecipe.setIngredient('#', Material.IRON_BLOCK);
         shapedRecipe.setIngredient('%', Material.GOLD_INGOT);
         shapedRecipe.setIngredient('*', Material.REDSTONE);
-        shapedRecipe.setIngredient('&', Material.PLAYER_HEAD);
+        shapedRecipe.setIngredient('&', storageCoreChoice);
 
         plugin.getServer().addRecipe(shapedRecipe);
     }

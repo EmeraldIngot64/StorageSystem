@@ -1,7 +1,8 @@
 name : 'StorageSystem'
-version: '3.0.0'
+version: '3.6.0'
 api-version: '1.21.8'
 main: com.emeraldingot.storagesystem.StorageSystem
+softdepend: [RecipeBrowser]
 commands:
   storagesystem:
     description: "StorageSystem command"

@@ -1,3 +1,56 @@
 # Language Settings
 language: en_US
+# Idioma das mensagens de chat (en_US ou pt_BR; veja a pasta messages/)
+messages-language: en_US
+
+# Redes privadas: quem coloca o controller vira o dono; só ele e quem ele autorizar (/storagesystem trust)
+# usam terminais, drives e buses da rede. Controllers antigos (sem dono) continuam abertos até um admin usar /storagesystem claim.
+private-networks: true
 data-version: 1
+
+# Buses de import/export: intervalo em ticks e itens movidos por ciclo
+bus-interval-ticks: 20
+
+# Metas de estoque (/storagesystem keep): de quanto em quanto tempo a rede repõe, e o máximo fabricado por item a cada vez
+keep-stock-interval-ticks: 100
+keep-stock-max-per-cycle: 64
+bus-items-per-cycle: 64
+# Cabos: maximo de cabos conectados em uma rede
+cable-max-length: 128
+
+# Alcance do Wireless Access Point por tier de upgrade (em blocos; -1 = ilimitado, qualquer dimensao)
+wireless-range-t1: 32
+wireless-range-t2: 128
+wireless-range-t3: 256
+wireless-range-t4: -1
+
+# Texturas (URL textures.minecraft.net) dos blocos de rede, opcional:
+# textures:
+#   cable: "http://textures.minecraft.net/texture/..."
+#   terminal: "..."
+#   wireless: "..."
+
+# Capacidade de cada tier de célula, em "bytes" (um item que empilha até 64 ocupa 1 byte; um que não empilha, 64).
+# Valores entre 64 e 1000000000. Mudar isto só altera o limite: nenhum item guardado é removido, mas uma célula
+# que já tem mais do que o novo limite deixa de aceitar itens até esvaziar.
+cell-capacity:
+  1k: 1024
+  4k: 4096
+  16k: 16384
+  64k: 65536
+  256k: 262144
+
+# Receitas: false desliga o craft (itens que já existem continuam funcionando). Requer reiniciar o servidor.
+recipes:
+  core: true
+  cell-1k: true
+  cell-4k: true
+  cell-16k: true
+  cell-64k: true
+  cell-256k: true
+  controller: true
+  drive: true
+  bus: true
+  terminal: true
+  network: true
+  pattern: true   # Blank Pattern (precisa de um para codificar receitas no terminal)

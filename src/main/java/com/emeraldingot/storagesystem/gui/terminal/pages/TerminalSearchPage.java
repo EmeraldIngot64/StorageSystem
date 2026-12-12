@@ -51,15 +51,18 @@ public class TerminalSearchPage extends AbstractTerminalPage {
         boolean byMaterial = searchData.material();
         boolean byItemName = searchData.itemName();
 
-        List<ItemStack> cellItems = DatabaseManager.getInstance().getItemsByCellUUID(storageCellData.getUUID());
-        List<ItemStack> filteredList = filterList(cellItems, player.getLocale(), searchTerm, byMaterial, byItemName);
+        List<ItemStack> cellItems = storageCellData.getItems();
+        List<ItemStack> filteredList = com.emeraldingot.storagesystem.gui.terminal.StackDisplay.group(
+                filterList(cellItems, player.getLocale(), searchData), player);
 
 
         int pageCount = TerminalItemsPage.getPageCount(filteredList);
 
         // first page is index 0, add 1 to look correct in the UI
         String title = ChatColor.YELLOW + "Search: \"" + searchTerm + "\" (" + (pageNumber + 1) + "/" + pageCount + ")";
-        Inventory inventory = Bukkit.createInventory(new StorageSystemHolder(storageCellData, pageNumber), 54, title);
+        StorageSystemHolder holder = new StorageSystemHolder(storageCellData, pageNumber);
+        holder.setSearchData(searchData);
+        Inventory inventory = Bukkit.createInventory(holder, 54, title);
 
         ItemStack spacer = new ItemStack(Material.WHITE_STAINED_GLASS_PANE);
         ItemMeta spacerMeta = spacer.getItemMeta();
@@ -84,7 +87,7 @@ public class TerminalSearchPage extends AbstractTerminalPage {
                     player.openInventory(terminalItemsPage.build());
                 }
         );
-        StorageSystemGui.getButtonItems(player).put(backArrow, backButton);
+        StorageSystemGui.registerButton(player, backButton);
 
         inventory.setItem(49, backArrow);
 
@@ -97,19 +100,36 @@ public class TerminalSearchPage extends AbstractTerminalPage {
     }
 
 
-    private static List<ItemStack> filterList(List<ItemStack> itemStacks, String playerLocale, String searchTerm, boolean byMaterial, boolean byItemName) {
+    public static List<ItemStack> filterList(List<ItemStack> itemStacks, String playerLocale, SearchData search) {
+        return filterList(itemStacks, playerLocale, search.query().strip(), search.material(), search.itemName(), search.details());
+    }
+
+    public static List<ItemStack> filterList(List<ItemStack> itemStacks, String playerLocale, String searchTerm, boolean byMaterial, boolean byItemName) {
+        return filterList(itemStacks, playerLocale, searchTerm, byMaterial, byItemName, false);
+    }
+
+    public static List<ItemStack> filterList(List<ItemStack> itemStacks, String playerLocale, String searchTerm, boolean byMaterial, boolean byItemName, boolean byDetails) {
         String normalizedTerm = searchTerm.toLowerCase();
 
         List<ItemStack> filteredList = new ArrayList<>();
         // List is already alphabetized, so further sorting is not needed
         if (!localeCache.containsKey(playerLocale)) {
-            try (Reader reader = Files.newBufferedReader(LocaleUtil.getLangFile(playerLocale), StandardCharsets.UTF_8)) {
-                Map<String, String> translations = gson.fromJson(reader, localeDataType);
-                localeCache.put(playerLocale, translations);
-
+            // Se o idioma não puder ser lido, cai para o nome do material em vez de quebrar a busca
+            Map<String, String> translations = new HashMap<>();
+            try {
+                java.nio.file.Path langFile = LocaleUtil.getLangFile(playerLocale);
+                if (langFile != null) {
+                    try (Reader reader = Files.newBufferedReader(langFile, StandardCharsets.UTF_8)) {
+                        Map<String, String> loaded = gson.fromJson(reader, localeDataType);
+                        if (loaded != null) {
+                            translations = loaded;
+                        }
+                    }
+                }
             } catch (Exception e) {
-                throw new RuntimeException(e);
+                // fica com o mapa vazio
             }
+            localeCache.put(playerLocale, translations);
         }
 
         for (ItemStack itemStack : itemStacks) {
@@ -122,6 +142,9 @@ public class TerminalSearchPage extends AbstractTerminalPage {
                 } else {
                     String translationKey = itemStack.getTranslationKey();
                     itemName = localeCache.get(playerLocale).get(translationKey);
+                    if (itemName == null) {
+                        itemName = itemStack.getType().toString().replace("_", " ");
+                    }
                 }
 
                 itemName = itemName.toLowerCase();
@@ -142,10 +165,69 @@ public class TerminalSearchPage extends AbstractTerminalPage {
                 }
             }
 
+            if (byDetails && matchesDetails(itemStack, normalizedTerm, localeCache.get(playerLocale))) {
+                filteredList.add(itemStack);
+            }
+
         }
 
         return filteredList;
     }
 
 
+    // Encantamentos (inclusive de livro), lore e poção: cada um é um texto; todas as palavras da busca têm de estar no mesmo
+    private static boolean matchesDetails(ItemStack itemStack, String term, Map<String, String> translations) {
+        String[] words = term.split("\s+");
+        for (String candidate : detailTexts(itemStack, translations)) {
+            boolean all = true;
+            for (String word : words) {
+                if (!candidate.contains(word)) {
+                    all = false;
+                    break;
+                }
+            }
+            if (all) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public static List<String> detailTexts(ItemStack itemStack, Map<String, String> translations) {
+        List<String> texts = new ArrayList<>();
+        ItemMeta meta = itemStack.getItemMeta();
+        if (meta == null) {
+            return texts;
+        }
+        Map<org.bukkit.enchantments.Enchantment, Integer> enchants = new java.util.LinkedHashMap<>(meta.getEnchants());
+        if (meta instanceof org.bukkit.inventory.meta.EnchantmentStorageMeta storage) {
+            enchants.putAll(storage.getStoredEnchants());
+        }
+        for (Map.Entry<org.bukkit.enchantments.Enchantment, Integer> e : enchants.entrySet()) {
+            String key = e.getKey().getKey().getKey();
+            String translated = translations == null ? null : translations.get("enchantment." + e.getKey().getKey().getNamespace() + "." + key);
+            int level = e.getValue();
+            String base = key.replace("_", " ") + (translated == null ? "" : " " + translated.toLowerCase());
+            texts.add(base + " " + level + " " + roman(level));
+        }
+        if (meta.hasLore() && meta.getLore() != null) {
+            for (String line : meta.getLore()) {
+                texts.add(ChatColor.stripColor(line).toLowerCase());
+            }
+        }
+        if (meta instanceof org.bukkit.inventory.meta.PotionMeta potion) {
+            if (potion.getBasePotionType() != null) {
+                texts.add(potion.getBasePotionType().getKey().getKey().replace("_", " "));
+            }
+            for (org.bukkit.potion.PotionEffect effect : potion.getCustomEffects()) {
+                texts.add(effect.getType().getKey().getKey().replace("_", " "));
+            }
+        }
+        return texts;
+    }
+
+    private static String roman(int n) {
+        String[] r = {"", "i", "ii", "iii", "iv", "v", "vi", "vii", "viii", "ix", "x"};
+        return n >= 0 && n < r.length ? r[n] : "";
+    }
 }

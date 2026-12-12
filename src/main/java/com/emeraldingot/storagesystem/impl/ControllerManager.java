@@ -1,12 +1,16 @@
 package com.emeraldingot.storagesystem.impl;
 
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
+import com.emeraldingot.storagesystem.block.StorageDriveBlock;
 import com.emeraldingot.storagesystem.item.StorageCell;
 import com.emeraldingot.storagesystem.listener.gui.TerminalGuiClickListener;
 import com.emeraldingot.storagesystem.util.ControllerFileManager;
 import org.bukkit.ChatColor;
 import org.bukkit.Location;
 import org.bukkit.Material;
+import org.bukkit.block.Barrel;
+import org.bukkit.block.Block;
+import org.bukkit.block.BlockFace;
 import org.bukkit.block.Dispenser;
 import org.bukkit.entity.Player;
 import org.bukkit.inventory.Inventory;
@@ -52,20 +56,69 @@ public class ControllerManager {
         ControllerFileManager.getInstance().writeControllers(ControllerManager.getInstance().getControllerLocations());
     }
 
+    private static final BlockFace[] DRIVE_FACES = {BlockFace.UP, BlockFace.DOWN, BlockFace.NORTH, BlockFace.SOUTH, BlockFace.EAST, BlockFace.WEST};
+
+    // Online quando há ao menos uma célula: no slot 4 ou nos drives encostados
     public boolean isOnline(Location location) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        Inventory inventory = dispenser.getInventory();
+        return !getCells(location).isEmpty();
+    }
 
-        if (inventory.getItem(4) == null) {
-            return false;
+    // Células "vivas" do controlador: slot 4 + drives encostados
+    public List<ItemStack> getCells(Location location) {
+        List<ItemStack> cells = new ArrayList<>();
+
+        Inventory inventory = ((Dispenser) location.getBlock().getState()).getInventory();
+        if (StorageCell.isStorageCell(inventory.getItem(4))) {
+            cells.add(inventory.getItem(4));
         }
 
-        if (!StorageCell.isStorageCell(inventory.getItem(4))) {
-            return false;
+        for (Barrel drive : getDrives(location)) {
+            for (ItemStack item : drive.getInventory().getContents()) {
+                if (StorageCell.isStorageCell(item)) {
+                    cells.add(item);
+                }
+            }
         }
 
-        return true;
+        return cells;
+    }
 
+    // Drives encostados no controlador ou ligados a ele por cabos
+    public List<Barrel> getDrives(Location location) {
+        return NetworkManager.getDrives(location);
+    }
+
+    // Controladores ligados a um bloco da rede (drive, cabo, bus...), direto ou por cabos
+    public List<Location> getControllersAround(Location blockLocation) {
+        return new ArrayList<>(NetworkManager.findControllers(blockLocation.getBlock()));
+    }
+
+    // Libera os controladores que o jogador estava usando (ex.: saiu do servidor)
+    public void closeAllFor(Player player) {
+        controllersInUse.values().removeIf(p -> p.equals(player));
+    }
+
+    public void updateControllersAround(Location driveLocation) {
+        for (Location controller : getControllersAround(driveLocation)) {
+            updateState(controller);
+        }
+    }
+
+    public java.util.Set<Location> getControllersInUse() {
+        return new java.util.HashSet<>(controllersInUse.keySet());
+    }
+
+    // Algum drive (ou inventário externo de um bus de armazenamento) do controlador está aberto por um jogador
+    public boolean isDriveOpen(Location location) {
+        if (BusManager.hasOpenExternal(location)) {
+            return true;
+        }
+        for (Barrel drive : getDrives(location)) {
+            if (!drive.getInventory().getViewers().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
     }
 
     public UUID getID(Location location) {
@@ -116,23 +169,25 @@ public class ControllerManager {
 
         if (isOnline(location)) {
             StorageControllerBlock.setOnline(dispenser.getInventory());
-            if (getID(location) == null) {
-                generateID(location);
+            for (ItemStack cell : getCells(location)) {
+                ensureCellId(cell);
             }
         } else {
             StorageControllerBlock.setOffline(dispenser.getInventory());
         }
 
-        recalculateUsed(location);
         checkBytesUsed(location);
+        recalculateUsed(location);
 
     }
 
-    private void generateID(Location location) {
-        UUID uuid = UUID.randomUUID();
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
+    // Gera o ID da célula se ainda não tiver
+    public void ensureCellId(ItemStack cell) {
+        if (!StorageCell.getUuid(cell).equals(StorageCell.EMPTY_UUID)) {
+            return;
+        }
 
-        ItemStack cell = dispenser.getInventory().getItem(4);
+        UUID uuid = UUID.randomUUID();
         ItemMeta itemMeta = cell.getItemMeta();
         List<String> lore = itemMeta.getLore();
         lore.set(1, ChatColor.WHITE + "Cell ID: " + uuid);
@@ -196,48 +251,13 @@ public class ControllerManager {
     }
 
 
-    // TODO: refactor this into the database and store the locations, their current cell UUID, and capacity max and current
-
-    // TODO: centralize changing of these fields
-    public void changeUsed(Location location, ItemStack itemStack, boolean subtract) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
-        ItemMeta itemMeta = cell.getItemMeta();
-        List<String> lore = itemMeta.getLore();
-
-        int oldFilledAmount = Integer.parseInt(lore.get(0).split(": ")[1].split("/")[0]);
-        String maxAmount = lore.get(0).split(": ")[1].split("/")[1];
-        int modifier = subtract ? -1 : 1;
-//        System.out.println(getScaledAmount(itemStack) * modifier);
-        lore.set(0, ChatColor.WHITE + "Stored: " + (oldFilledAmount + getScaledAmount(itemStack) * modifier) + "/" + maxAmount);
-        itemMeta.setLore(lore);
-        cell.setItemMeta(itemMeta);
-    }
-
-    public boolean canHold(Location location, ItemStack itemStack) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
-        ItemMeta itemMeta = cell.getItemMeta();
-        List<String> lore = itemMeta.getLore();
-
-
-        int oldFilledAmount = Integer.parseInt(lore.get(0).split(": ")[1].split("/")[0]);
-        int maxAmount = Integer.parseInt(lore.get(0).split(": ")[1].split("/")[1].split(" bytes")[0]);
-        if ((oldFilledAmount + getScaledAmount(itemStack)) > maxAmount) {
-            return false;
-        } else {
-            return true;
-        }
-    }
-
     public void recalculateUsed(Location location) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
-
-        if (cell == null) {
-            return;
+        for (ItemStack cell : getCells(location)) {
+            recalculateUsed(cell);
         }
+    }
 
+    private void recalculateUsed(ItemStack cell) {
         int bytesUsed = StorageCell.getBytesUsed(cell);
 
         ItemMeta itemMeta = cell.getItemMeta();
@@ -249,27 +269,25 @@ public class ControllerManager {
         cell.setItemMeta(itemMeta);
     }
 
+    // Conserta contadores abaixo do real (ex.: célula melhorada no craft zerava bytes_used).
+    // Só aumenta, nunca diminui: não permite estourar a capacidade e não apaga contagem por engano.
     public void checkBytesUsed(Location location) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
+        for (ItemStack cell : getCells(location)) {
+            UUID uuid = StorageCell.getUuid(cell);
+            if (uuid.equals(StorageCell.EMPTY_UUID)) {
+                continue;
+            }
 
-        if (cell == null) {
-            return;
-        }
+            int realBytesUsed = 0;
+            for (ItemStack itemStack : DatabaseManager.getInstance().getItemsByCellUUID(uuid)) {
+                realBytesUsed += TerminalGuiClickListener.getScaledByteValue(itemStack);
+            }
 
-        UUID uuid = StorageCell.getUuid(cell);
-
-        int storedBytesUsed = StorageCell.getBytesUsed(cell);
-
-        int realBytesUsed = 0;
-        for (ItemStack itemStack : DatabaseManager.getInstance().getItemsByCellUUID(uuid)) {
-            realBytesUsed += TerminalGuiClickListener.getScaledByteValue(itemStack);
-        }
-
-        if (realBytesUsed != storedBytesUsed) {
-//            System.out.println("something awful has happened!");
-        } else {
-//            System.out.println("everything working as expected");
+            if (realBytesUsed > StorageCell.getBytesUsed(cell)) {
+                ItemMeta meta = cell.getItemMeta();
+                meta.getPersistentDataContainer().set(StorageCell.BYTES_USED_KEY, PersistentDataType.INTEGER, realBytesUsed);
+                cell.setItemMeta(meta);
+            }
         }
     }
 

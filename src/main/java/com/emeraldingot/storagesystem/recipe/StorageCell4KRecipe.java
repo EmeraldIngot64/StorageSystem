@@ -14,7 +14,6 @@ public class StorageCell4KRecipe implements Recipe {
     public void registerRecipe(Plugin plugin) {
         NamespacedKey namespacedKey = new NamespacedKey(plugin, "storage_cell_4k");
 
-        RecipeChoice.ExactChoice storageCellChoice = new RecipeChoice.ExactChoice(new StorageCell1K().getStack());
 
         ShapedRecipe shapedRecipe = new ShapedRecipe(namespacedKey, new StorageCell4K().getStack());
 

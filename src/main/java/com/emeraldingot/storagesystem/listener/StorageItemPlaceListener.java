@@ -24,6 +24,11 @@ public class StorageItemPlaceListener implements Listener {
             return;
         }
 
+        // Cabo, terminal de bloco e wireless são cabeças que podem ser colocadas
+        if (com.emeraldingot.storagesystem.block.StorageNetworkBlock.getType(itemStack) != null) {
+            return;
+        }
+
         if (StorageCell.isStorageCell(itemStack)) {
             event.setCancelled(true);
             return;

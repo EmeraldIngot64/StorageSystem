@@ -13,6 +13,7 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.ItemStack;
 
 import java.sql.SQLException;
 
@@ -38,6 +39,11 @@ public class StorageControllerBreakListener implements Listener {
             return;
         }
 
+        if (!com.emeraldingot.storagesystem.impl.NetworkAccess.checkAndWarn(event.getPlayer(), java.util.List.of(block.getLocation()))) {
+            event.setCancelled(true);
+            return;
+        }
+
 
         event.setDropItems(false);
         if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {
@@ -46,6 +52,13 @@ public class StorageControllerBreakListener implements Listener {
 
         Inventory inventory = ((Dispenser) block.getState()).getInventory();
         StorageControllerBlock.clearStatusSlots(inventory);
+
+        // Dropa a célula explicitamente (setDropItems(false) pode engolir o conteúdo, e em creative ela sumiria)
+        ItemStack cell = inventory.getItem(4);
+        if (cell != null && cell.getType() != Material.AIR) {
+            block.getWorld().dropItemNaturally(block.getLocation(), cell);
+            inventory.setItem(4, null);
+        }
 
         if (ControllerManager.getInstance().isInUse(block.getLocation())) {
             Player player = ControllerManager.getInstance().getPlayerUsing(block.getLocation());

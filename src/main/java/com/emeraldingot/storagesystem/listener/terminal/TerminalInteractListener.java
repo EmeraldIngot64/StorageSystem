@@ -4,7 +4,9 @@ package com.emeraldingot.storagesystem.listener.terminal;
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
 import com.emeraldingot.storagesystem.gui.terminal.StorageSystemGui;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
+import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.impl.StorageCellData;
+import com.emeraldingot.storagesystem.impl.TerminalAccess;
 import com.emeraldingot.storagesystem.item.StorageCell;
 import com.emeraldingot.storagesystem.item.StorageTerminal;
 import com.emeraldingot.storagesystem.langauge.Language;
@@ -78,46 +80,18 @@ public class TerminalInteractListener implements Listener {
             return;
         }
 
-        if (event.getPlayer().getLocation().distanceSquared(location) > Math.pow(StorageTerminal.TERMINAL_RANGE, 2)) {
+        // Perto do controlador, ou coberto por um Wireless Access Point com upgrade na rede dele
+        boolean inRange = event.getPlayer().getWorld() == location.getWorld()
+                && event.getPlayer().getLocation().distanceSquared(location) <= Math.pow(StorageTerminal.TERMINAL_RANGE, 2);
+        if (!inRange) {
+            inRange = NetworkManager.wirelessCovers(location, event.getPlayer());
+        }
+        if (!inRange) {
             event.getPlayer().sendMessage(Language.PAIRED_CONTROLLER_RANGE_MESSAGE);
             return;
         }
 
-
-        if (!ControllerManager.getInstance().isOnline(location)) {
-            event.getPlayer().sendMessage(Language.PAIRED_CONTROLLER_OFFLINE_MESSAGE);
-            return;
-        }
-
-        if (ControllerManager.getInstance().isInUse(location)) {
-            event.getPlayer().sendMessage(Language.CONTROLLER_IN_USE_MESSAGE);
-            return;
-        }
-
-
-        ItemStack cell = ControllerManager.getInstance().getCell(location);
-
-        // It takes 5 ticks to update the online state so a player could click again in that time
-//        if (cell == null) {
-//            event.getPlayer().sendMessage(Language.PAIRED_CONTROLLER_OFFLINE_MESSAGE);
-//            return;
-//        }
-
-        UUID uuid = StorageCell.getUuid(cell);
-
-        if (uuid != null) {
-            // TODO: If player gets disconnected while using controller, it will break
-
-            event.getPlayer().openInventory(StorageSystemGui.getInventory(event.getPlayer(), StorageCellData.fromItemStack(cell, location)));
-            ControllerManager.getInstance().openController(location, event.getPlayer());
-
-//            event.getPlayer().openInventory(StorageSystemGUI.getCompleteStoragePage(uuid, location, 0));
-
-
-            return;
-        } else {
-            event.getPlayer().sendMessage(Language.NO_PAIRED_CONTROLLER_MESSAGE);
-        }
+        TerminalAccess.open(event.getPlayer(), location, false);
 
 
     }

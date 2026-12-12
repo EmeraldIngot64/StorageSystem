@@ -31,5 +31,10 @@ public class StorageControllerOpenListener implements Listener {
             return;
         }
 
+        if (event.getPlayer() instanceof org.bukkit.entity.Player player
+                && !com.emeraldingot.storagesystem.impl.NetworkAccess.checkAndWarn(player, java.util.List.of(event.getInventory().getLocation()))) {
+            event.setCancelled(true);
+        }
+
     }
 }

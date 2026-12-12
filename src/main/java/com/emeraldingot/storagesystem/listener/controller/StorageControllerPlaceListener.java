@@ -3,7 +3,11 @@ package com.emeraldingot.storagesystem.listener.controller;
 
 import com.emeraldingot.storagesystem.block.StorageControllerBlock;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
+import com.emeraldingot.storagesystem.impl.NetworkAccess;
+import com.emeraldingot.storagesystem.impl.NetworkManager;
 import com.emeraldingot.storagesystem.langauge.Language;
+import com.emeraldingot.storagesystem.StorageSystem;
+import org.bukkit.Bukkit;
 import org.bukkit.Material;
 import org.bukkit.block.Block;
 import org.bukkit.block.BlockFace;
@@ -41,9 +45,21 @@ public class StorageControllerPlaceListener implements Listener {
         }
 
         Block block = event.getBlock();
+
+        // Uma rede de cabos só pode ter um controlador
+        if (!NetworkManager.findControllersViaCables(block).isEmpty()) {
+            event.getPlayer().sendMessage(Language.TWO_CONTROLLERS);
+            event.setCancelled(true);
+            return;
+        }
+
         Dispenser dispenser = (Dispenser) block.getState();
 
         dispenser.getPersistentDataContainer().set(StorageControllerBlock.CONTROLLER_KEY, PersistentDataType.BYTE, (byte) 0);
+
+        if (NetworkAccess.isEnabled()) {
+            NetworkAccess.stampOwner(dispenser, event.getPlayer().getUniqueId());
+        }
 
         dispenser.update();
 
@@ -58,6 +74,10 @@ public class StorageControllerPlaceListener implements Listener {
         event.getBlock().setBlockData(blockData);
 //        System.out.println(blockFace.getDirection());
         event.setCancelled(false);
+
+        // Drives já encostados deixam o controlador online
+        Bukkit.getScheduler().runTaskLater(StorageSystem.getInstance(),
+                () -> ControllerManager.getInstance().updateState(block.getLocation()), 2L);
 
     }
 
