@@ -1,0 +1,20 @@
+# Mensagens em português. Ative com  messages-language: pt_BR  no config.yml.
+# Só mensagens de chat e dicas de craft podem ser traduzidas aqui; nomes de itens e títulos de menus
+# continuam em inglês de propósito, pois o plugin os usa para reconhecer itens que já existem no mundo.
+# Códigos de cor usam '&'.
+NO_CONTROLLER_CONNECTED: "&4&lStorageSystem &r&cNenhum controller está conectado a este bloco!"
+TWO_CONTROLLERS: "&4&lStorageSystem &r&cUma rede só pode ter um controller!"
+NO_PAIRED_CONTROLLER_MESSAGE: "&4&lStorageSystem &r&cVocê precisa vincular este terminal a um controller primeiro!"
+REMOVED_CONTROLLER_MESSAGE: "&4&lStorageSystem &r&cO controller vinculado não existe mais!"
+PAIRED_CONTROLLER_OFFLINE_MESSAGE: "&4&lStorageSystem &r&cO controller vinculado está offline!"
+PAIRED_WITH_CONTROLLER_MESSAGE: "&3&lStorageSystem &r&bVinculado ao controller com sucesso!"
+PAIRED_CONTROLLER_RANGE_MESSAGE: "&4&lStorageSystem &r&cO controller vinculado está longe demais!"
+NO_PERMISSION: "&4&lStorageSystem &r&cVocê não tem permissão para usar isto!"
+CONTROLLER_IN_USE_MESSAGE: "&4&lStorageSystem &r&cO controller vinculado já está em uso!"
+CRAFT_MISSING: "&cFaltam ingredientes no sistema"
+CRAFT_MISSING_INVENTORY: "&cFaltam ingredientes no seu inventário"
+CRAFT_NO_RECIPE: "&cNenhuma receita válida na grade"
+CRAFT_NO_CELLS: "&cCélulas de armazenamento não podem ser craftadas aqui"
+CRAFT_CELL_CENTER: "&cColoque a célula anterior no centro da grade"
+CRAFT_CELL_MISSING: "&cVocê precisa da célula anterior no seu inventário"
+CRAFT_READY: "&aClique para craftar (shift: até 64 vezes)"

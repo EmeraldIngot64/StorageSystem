@@ -49,6 +49,7 @@ public class StorageSystem extends JavaPlugin {
 
         getLogger().info("onEnable is called!");
         ControllerFileManager.getInstance().initData(this);
+        com.emeraldingot.storagesystem.langauge.Language.load(this);
 
         // Events
         getServer().getPluginManager().registerEvents(new ItemsGuiClickListener(), this);
@@ -103,6 +104,7 @@ public class StorageSystem extends JavaPlugin {
             if (!getDataFolder().exists()) {
                 getDataFolder().mkdirs();
             }
+            com.emeraldingot.storagesystem.util.DatabaseBackup.backup(getDataFolder(), getLogger());
             // Initialize the DatabaseManager with the path to the database file
             // we make it 'databaseManager =' because we will use it when registering events.
             // The file name will be 'database.db' but you can change that here.

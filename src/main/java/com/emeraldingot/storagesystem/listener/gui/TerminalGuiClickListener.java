@@ -3,12 +3,11 @@ package com.emeraldingot.storagesystem.listener.gui;
 import com.emeraldingot.storagesystem.StorageSystem;
 import com.emeraldingot.storagesystem.gui.GuiButton;
 import com.emeraldingot.storagesystem.gui.StorageSystemHolder;
+import com.emeraldingot.storagesystem.gui.terminal.StackDisplay;
 import com.emeraldingot.storagesystem.gui.terminal.StorageSystemGui;
 import com.emeraldingot.storagesystem.gui.terminal.pages.TerminalItemsPage;
 import com.emeraldingot.storagesystem.gui.util.InventoryActionUtil;
-import com.emeraldingot.storagesystem.impl.DatabaseManager;
 import com.emeraldingot.storagesystem.impl.StorageCellData;
-import com.emeraldingot.storagesystem.item.StorageCell;
 import org.bukkit.Bukkit;
 import org.bukkit.Sound;
 import org.bukkit.entity.Player;
@@ -18,13 +17,11 @@ import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryCloseEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
+import org.bukkit.inventory.Inventory;
 import org.bukkit.inventory.InventoryHolder;
 import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.persistence.PersistentDataType;
 
-import java.util.HashMap;
-import java.util.UUID;
+import java.util.Map;
 
 public class TerminalGuiClickListener implements Listener {
 
@@ -42,18 +39,46 @@ public class TerminalGuiClickListener implements Listener {
             return;
         }
 
+        Player player = (Player) event.getWhoClicked();
+        Inventory top = event.getView().getTopInventory();
         StorageCellData storageCellData = storageSystemHolder.getStorageCellData();
 
-        if (event.getClickedInventory() == event.getView().getTopInventory()) {
+        // Nada aqui mexe no vanilla: tudo é feito à mão e a grade é redesenhada no fim
+        boolean touchesTop = event.getClickedInventory() == top;
 
-            GuiButton button = StorageSystemGui.getButton((Player) event.getWhoClicked(), event.getCurrentItem());
+        // O servidor não enxerga Ctrl+clique; Q, Ctrl+Q ou o botão do meio abrem as variações do material
+        if (touchesTop && storageSystemHolder.getVariantsOf() == null
+                && (event.getClick() == org.bukkit.event.inventory.ClickType.DROP
+                || event.getClick() == org.bukkit.event.inventory.ClickType.CONTROL_DROP
+                || event.getClick() == org.bukkit.event.inventory.ClickType.MIDDLE)) {
+            event.setCancelled(true);
+            ItemStack shown = event.getCurrentItem();
+            if (event.getSlot() < TerminalItemsPage.NAVIGATION_BAR[0] && StackDisplay.isDisplay(shown) && StackDisplay.variants(shown) > 1) {
+                org.bukkit.Material material = shown.getType();
+                com.emeraldingot.storagesystem.impl.SearchData origin = storageSystemHolder.getSearchData();
+                playSound(event);
+                Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () -> player.openInventory(
+                        new com.emeraldingot.storagesystem.gui.terminal.pages.TerminalVariantsPage(
+                                player, storageCellData, material, 0, origin, origin).build()));
+            }
+            return;
+        }
+        if (event.getAction() == InventoryAction.COLLECT_TO_CURSOR
+                || (touchesTop && (InventoryActionUtil.isSwapAction(event.getAction())
+                || InventoryActionUtil.isDropAction(event.getAction())))) {
+            event.setCancelled(true);
+            return;
+        }
+
+        if (event.getClickedInventory() == top) {
+
+            GuiButton button = StorageSystemGui.getButton(player, event.getCurrentItem());
 
             if (button != null) {
                 // Cancela antes de agir, para o item não ir pro cursor
                 event.setCancelled(true);
 
-                // This setup ensures that you cannot right-click regular buttons
-                // Left-click button
+                // Botões só respondem ao clique esquerdo
                 if (event.isLeftClick()) {
                     playSound(event);
                     button.click(event);
@@ -61,142 +86,120 @@ public class TerminalGuiClickListener implements Listener {
                 return;
             }
 
-            if (event.getCursor() == null && event.getCurrentItem() == null) {
-                event.setCancelled(true);
+            event.setCancelled(true);
+
+            // Barra de navegação e o resto da tela não guardam itens
+            if (event.getSlot() >= TerminalItemsPage.NAVIGATION_BAR[0]) {
                 return;
             }
 
+            ItemStack cursor = event.getCursor();
+            boolean cursorEmpty = cursor == null || cursor.getType().isAir();
 
-            for (int slot : TerminalItemsPage.NAVIGATION_BAR) {
-                if (slot == event.getSlot()) {
-                    event.setCancelled(true);
-                    return;
+            if (cursorEmpty) {
+                ItemStack shown = event.getCurrentItem();
+                ItemStack stored = null;
+                if (StackDisplay.isDisplay(shown)) {
+                    // Na página de variações o slot é uma variação exata; na lista, a mais numerosa do material
+                    stored = storageSystemHolder.getVariantsOf() != null
+                            ? com.emeraldingot.storagesystem.gui.terminal.pages.TerminalVariantsPage.at(player, storageSystemHolder, event.getSlot())
+                            : StackDisplay.mainVariant(storageCellData.getItems(), shown.getType());
                 }
+                withdraw(event, player, storageCellData, stored);
+            } else {
+                deposit(event, player, storageCellData, cursor);
             }
 
-            if (InventoryActionUtil.isSwapAction(event.getAction())) {
-                event.setCancelled(true);
-                return;
-            }
-
-            if (event.getAction().equals(InventoryAction.COLLECT_TO_CURSOR)) {
-                event.setCancelled(true);
-            }
-
-
-            // At this point whatever was clicked is an item
-
-
-            // Single item type remove actions
-            if (actionEquals(event, InventoryAction.PICKUP_SOME)) {
-                event.setCancelled(true);
-                return;
-            }
-
-            if (actionEquals(event, InventoryAction.PICKUP_ONE)) {
-                ItemStack removedStack = event.getCursor().clone();
-                removedStack.setAmount(1);
-                storageCellData.remove(removedStack);
-            }
-
-            if (actionEquals(event, InventoryAction.PICKUP_HALF)) {
-                ItemStack removedStack = event.getCurrentItem().clone();
-                int amount = removedStack.getAmount();
-
-                int newAmount = (int) Math.ceil(amount / 2d);
-
-                removedStack.setAmount(newAmount);
-                storageCellData.remove(removedStack);
-            }
-
-            if (actionEquals(event, InventoryAction.PICKUP_ALL)) {
-                ItemStack removedStack = event.getCurrentItem();
-
-                storageCellData.remove(removedStack);
-            }
-
-
-            // Single item type add actions
-            if (actionEquals(event, InventoryAction.PLACE_SOME)) {
-                event.setCancelled(true);
-                return;
-            }
-
-            if (actionEquals(event, InventoryAction.PLACE_ONE)) {
-                ItemStack addedStack = event.getCursor().clone();
-                addedStack.setAmount(1);
-
-                if (!storageCellData.canFit(addedStack)) {
-                    event.setCancelled(true);
-                    return;
-                }
-
-                storageCellData.add(addedStack);
-            }
-
-            if (actionEquals(event, InventoryAction.PLACE_ALL)) {
-                ItemStack addedStack = event.getCursor();
-
-                if (!storageCellData.canFit(addedStack)) {
-                    event.setCancelled(true);
-                    return;
-                }
-                storageCellData.add(addedStack);
-            }
-
-            // Other actions
-            if (event.getAction().equals(InventoryAction.MOVE_TO_OTHER_INVENTORY)) {
-
-                ItemStack removedStack = event.getCurrentItem();
-                storageCellData.remove(removedStack);
-            }
-
-            if (InventoryActionUtil.isDropAction(event.getAction())) {
-                event.setCancelled(true);
-                return;
-            }
-
-
+            refreshLater(player, storageSystemHolder, top);
+            return;
         }
 
         if (event.getClickedInventory() == event.getView().getBottomInventory()) {
 
-
-            if (event.getAction().equals(InventoryAction.COLLECT_TO_CURSOR)) {
-                event.setCancelled(true);
-            }
-
-
+            // Shift-clique no inventário guarda o item no sistema
             if (event.getAction().equals(InventoryAction.MOVE_TO_OTHER_INVENTORY)) {
+                event.setCancelled(true);
 
-                ItemStack addedStack = event.getCurrentItem().clone();
-
-                if (!storageCellData.canFit(addedStack)) {
-                    event.setCancelled(true);
+                ItemStack addedStack = event.getCurrentItem();
+                if (addedStack == null || addedStack.getType().isAir() || !storageCellData.canFit(addedStack)) {
                     return;
                 }
 
-                boolean refreshPage = false;
-
-                // If the inventory is full, a new page needs to be added
-                // The item also needs to be manually removed from the client since it has nowhere to go
-                if (event.getView().getTopInventory().firstEmpty() == -1) {
-                    refreshPage = true;
-                    event.getWhoClicked().getInventory().setItem(event.getSlot(), null);
-                }
-
-                storageCellData.add(addedStack);
-
-                if (refreshPage) {
-                    TerminalItemsPage terminalItemsPage = new TerminalItemsPage((Player) event.getWhoClicked(), storageCellData, storageSystemHolder.getPageNumber());
-                    event.getWhoClicked().openInventory(terminalItemsPage.build());
-                }
-
+                storageCellData.add(addedStack.clone());
+                event.setCurrentItem(null);
+                refreshLater(player, storageSystemHolder, top);
             }
         }
+    }
 
-//        event.setCancelled(true);
+    // Retirar: esquerdo = um stack, direito = metade de um stack, shift = um stack direto para o inventário
+    private static void withdraw(InventoryClickEvent event, Player player, StorageCellData storageCellData, ItemStack original) {
+        // original = o item exatamente como está guardado (e não o reconstruído a partir do que aparece na tela)
+        if (original == null) {
+            return;
+        }
+        int amount = Math.min(original.getMaxStackSize(), original.getAmount());
 
+        InventoryAction action = event.getAction();
+        if (action == InventoryAction.PICKUP_HALF) {
+            amount = (int) Math.ceil(amount / 2d);
+        } else if (action != InventoryAction.PICKUP_ALL && action != InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+            return;
+        }
+        if (amount <= 0) {
+            return;
+        }
+
+        ItemStack taken = original.clone();
+        taken.setAmount(amount);
+        storageCellData.remove(taken);
+        // Só entrega se realmente saiu do sistema
+        if (storageCellData.getItems().stream().anyMatch(i -> i.getType() == taken.getType() && i.getAmount() >= original.getAmount()
+                && i.isSimilar(original))) {
+            return;
+        }
+
+        if (action == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
+            // O que não couber no inventário volta para o sistema
+            for (ItemStack left : player.getInventory().addItem(taken).values()) {
+                storageCellData.add(left);
+            }
+        } else {
+            player.setItemOnCursor(taken);
+        }
+    }
+
+    // Guardar o que está no cursor: esquerdo = tudo, direito = um item
+    private static void deposit(InventoryClickEvent event, Player player, StorageCellData storageCellData, ItemStack cursor) {
+        InventoryAction action = event.getAction();
+        boolean single = event.isRightClick();
+
+        ItemStack added = cursor.clone();
+        if (single) {
+            added.setAmount(1);
+        }
+
+        if (!storageCellData.canFit(added)) {
+            return;
+        }
+        storageCellData.add(added);
+
+        if (single && cursor.getAmount() > 1) {
+            ItemStack rest = cursor.clone();
+            rest.setAmount(cursor.getAmount() - 1);
+            player.setItemOnCursor(rest);
+        } else {
+            player.setItemOnCursor(null);
+        }
+    }
+
+    // Redesenha no tick seguinte, quando o servidor já terminou de tratar o clique
+    private static void refreshLater(Player player, StorageSystemHolder holder, Inventory top) {
+        Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () -> {
+            if (player.getOpenInventory().getTopInventory() == top) {
+                TerminalItemsPage.refreshGrid(player, holder, top);
+            }
+        });
     }
 
     @EventHandler
@@ -229,10 +232,6 @@ public class TerminalGuiClickListener implements Listener {
 
         }, 1L); // Delay 1 tick
 
-    }
-
-    private static boolean actionEquals(InventoryClickEvent event, InventoryAction action) {
-        return event.getAction().equals(action);
     }
 
     public static int getScaledByteValue(ItemStack itemStack) {

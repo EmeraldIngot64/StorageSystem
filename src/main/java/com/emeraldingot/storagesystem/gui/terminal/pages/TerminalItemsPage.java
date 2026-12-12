@@ -45,7 +45,7 @@ public class TerminalItemsPage extends AbstractTerminalPage {
     @Override
     public Inventory build() {
 //        Inventory inventory = Bukkit.createInventory(new StorageSystemHolder(), 54, Language.STORAGE_SYSTEM_TITLE);
-        List<ItemStack> cellItems = storageCellData.getItems();
+        List<ItemStack> cellItems = com.emeraldingot.storagesystem.gui.terminal.StackDisplay.group(storageCellData.getItems(), player);
         int pageCount = getPageCount(cellItems);
 
         // first page is index 0, add 1 to look correct in the UI
@@ -103,56 +103,31 @@ public class TerminalItemsPage extends AbstractTerminalPage {
         return inventory;
     }
 
+    // Cada tipo de item ocupa um slot (a lista já vem agrupada por StackDisplay.group)
     public static int getPageCount(List<ItemStack> itemStacks) {
-
-        int totalStackCount = 0;
-
-        for (ItemStack itemStack : itemStacks) {
-
-            int amount = itemStack.getAmount();
-            int stackCount = (int) Math.ceil(amount / (double) itemStack.getMaxStackSize());
-
-            totalStackCount += stackCount;
-
-        }
-
-        int pageCount = (int) Math.ceil((double) totalStackCount / STACKS_PER_PAGE);
-
-        pageCount = Math.max(pageCount, 1);
-
-        return pageCount;
+        return Math.max(1, (int) Math.ceil(itemStacks.size() / (double) STACKS_PER_PAGE));
     }
 
-    public static List<ItemStack> splitToStacks(List<ItemStack> itemStacks) {
-        List<ItemStack> splitStacks = new ArrayList<>();
-
-        for (ItemStack itemStack : itemStacks) {
-            int maxStackSize = itemStack.getMaxStackSize();
-
-            if (itemStack.getAmount() <= maxStackSize) {
-                splitStacks.add(itemStack);
-                continue;
-            }
-
-            int amount = itemStack.getAmount();
-
-            while (amount > 0) {
-                int stackAmount = Math.min(maxStackSize, amount);
-                ItemStack splitStack = itemStack.clone();
-                splitStack.setAmount(stackAmount);
-                splitStacks.add(splitStack);
-                amount -= stackAmount;
-            }
-
+    // Redesenha só a grade de itens, mantendo a tela aberta (e o item no cursor do jogador)
+    public static void refreshGrid(Player player, StorageSystemHolder holder, Inventory top) {
+        if (holder.getVariantsOf() != null) {
+            TerminalVariantsPage.populate(top, player, holder);
+            return;
         }
-
-        return splitStacks;
+        List<ItemStack> items = holder.getStorageCellData().getItems();
+        SearchData search = holder.getSearchData();
+        if (search != null) {
+            items = TerminalSearchPage.filterList(items, player.getLocale(), search);
+        }
+        for (int slot = 0; slot < STACKS_PER_PAGE; slot++) {
+            top.setItem(slot, null);
+        }
+        populateItems(top, com.emeraldingot.storagesystem.gui.terminal.StackDisplay.group(items, player), holder.getPageNumber());
     }
-
 
     public static void populateItems(Inventory inventory, List<ItemStack> itemStacks, int pageNumber) {
 
-        List<ItemStack> items = splitToStacks(itemStacks);
+        List<ItemStack> items = itemStacks;
 
         // subtract one because first page should start at index 0
         // since last page index is 44, 1 * 45 is onto the next page
@@ -170,7 +145,17 @@ public class TerminalItemsPage extends AbstractTerminalPage {
 
     }
 
+    public static java.util.function.IntFunction<Inventory> opener(Player player, StorageCellData storageCellData, SearchData searchData) {
+        return page -> searchData == null
+                ? new TerminalItemsPage(player, storageCellData, page).build()
+                : new TerminalSearchPage(player, storageCellData, page, searchData).build();
+    }
+
     public static void createPageNavButton(Inventory inventory, Player player, StorageCellData storageCellData, int pageNumber, String url, String name, SearchData searchData, int slot) {
+        createPageNavButton(inventory, player, pageNumber, url, name, opener(player, storageCellData, searchData), slot);
+    }
+
+    public static void createPageNavButton(Inventory inventory, Player player, int pageNumber, String url, String name, java.util.function.IntFunction<Inventory> opener, int slot) {
         ItemStack navigationItem;
         try {
             navigationItem = SkullUtil.createPlayerHead(url);
@@ -182,32 +167,47 @@ public class TerminalItemsPage extends AbstractTerminalPage {
         itemMeta.setDisplayName(name);
 
         navigationItem.setItemMeta(itemMeta);
-        GuiButton navigationButton;
-
-        if (searchData == null) {
-            navigationButton = new GuiButton(
-                    navigationItem,
-                    event -> {
-                        TerminalItemsPage terminalItemsPage = new TerminalItemsPage(player, storageCellData, pageNumber);
-                        player.openInventory(terminalItemsPage.build());
-                    }
-            );
-        } else {
-            navigationButton = new GuiButton(
-                    navigationItem,
-                    event -> {
-                        TerminalSearchPage terminalSearchPage = new TerminalSearchPage(player, storageCellData, pageNumber, searchData);
-                        player.openInventory(terminalSearchPage.build());
-                    }
-            );
-        }
+        GuiButton navigationButton = new GuiButton(navigationItem, event -> player.openInventory(opener.apply(pageNumber)));
 
         StorageSystemGui.registerButton(player, navigationButton);
 
         inventory.setItem(slot, navigationItem);
     }
 
+    // Botão que alterna a ordem da lista: quantidade (maior→menor), quantidade (menor→maior) e nome
+    private static void createSortButton(Inventory inventory, Player player, int pageNumber, java.util.function.IntFunction<Inventory> opener) {
+        com.emeraldingot.storagesystem.gui.terminal.SortMode current = com.emeraldingot.storagesystem.gui.terminal.SortMode.get(player);
+
+        ItemStack sortItem = new ItemStack(Material.COMPARATOR);
+        ItemMeta sortMeta = sortItem.getItemMeta();
+        sortMeta.setItemName(org.bukkit.ChatColor.AQUA + "Sort: " + org.bukkit.ChatColor.WHITE + current.label);
+        List<String> lore = new ArrayList<>();
+        for (com.emeraldingot.storagesystem.gui.terminal.SortMode mode : com.emeraldingot.storagesystem.gui.terminal.SortMode.values()) {
+            lore.add((mode == current ? org.bukkit.ChatColor.GREEN + "> " : org.bukkit.ChatColor.GRAY + "  ") + mode.label);
+        }
+        lore.add("");
+        lore.add(org.bukkit.ChatColor.GRAY + "Click to change");
+        sortMeta.setLore(lore);
+        sortItem.setItemMeta(sortMeta);
+
+        GuiButton sortButton = new GuiButton(
+                sortItem,
+                event -> {
+                    com.emeraldingot.storagesystem.gui.terminal.SortMode.set(player, current.next());
+                    player.openInventory(opener.apply(pageNumber));
+                }
+        );
+        StorageSystemGui.registerButton(player, sortButton);
+        inventory.setItem(50, sortItem);
+    }
+
     public static void createNavigationButtons(Inventory inventory, Player player, StorageCellData storageCellData, int pageCount, int pageNumber, SearchData searchData) {
+        createNavigationButtons(inventory, player, pageCount, pageNumber, opener(player, storageCellData, searchData));
+    }
+
+    public static void createNavigationButtons(Inventory inventory, Player player, int pageCount, int pageNumber, java.util.function.IntFunction<Inventory> opener) {
+
+        createSortButton(inventory, player, pageNumber, opener);
 
         // Button rules:
         // - Should only show first page button when there is more than 1 page before the current
@@ -226,24 +226,24 @@ public class TerminalItemsPage extends AbstractTerminalPage {
 
             if (pageNumber == lastPage) {
                 if (previousPage != firstPage) {
-                    createPageNavButton(inventory, player, storageCellData, firstPage, FIRST_PAGE_TEXTURE, Language.FIRST_PAGE, searchData, 45);
+                    createPageNavButton(inventory, player, firstPage, FIRST_PAGE_TEXTURE, Language.FIRST_PAGE, opener, 45);
                 }
-                createPageNavButton(inventory, player, storageCellData, previousPage, PREVIOUS_PAGE_TEXTURE, Language.PREVIOUS_PAGE, searchData, 46);
+                createPageNavButton(inventory, player, previousPage, PREVIOUS_PAGE_TEXTURE, Language.PREVIOUS_PAGE, opener, 46);
             } else if (pageNumber == firstPage) {
-                createPageNavButton(inventory, player, storageCellData, nextPage, NEXT_PAGE_TEXTURE, Language.NEXT_PAGE, searchData, 52);
+                createPageNavButton(inventory, player, nextPage, NEXT_PAGE_TEXTURE, Language.NEXT_PAGE, opener, 52);
                 if (nextPage != lastPage) {
-                    createPageNavButton(inventory, player, storageCellData, lastPage, LAST_PAGE_TEXTURE, Language.LAST_PAGE, searchData, 53);
+                    createPageNavButton(inventory, player, lastPage, LAST_PAGE_TEXTURE, Language.LAST_PAGE, opener, 53);
                 }
             }
             // must be in middle
             else {
                 if (previousPage != firstPage) {
-                    createPageNavButton(inventory, player, storageCellData, firstPage, FIRST_PAGE_TEXTURE, Language.FIRST_PAGE, searchData, 45);
+                    createPageNavButton(inventory, player, firstPage, FIRST_PAGE_TEXTURE, Language.FIRST_PAGE, opener, 45);
                 }
-                createPageNavButton(inventory, player, storageCellData, previousPage, PREVIOUS_PAGE_TEXTURE, Language.PREVIOUS_PAGE, searchData, 46);
-                createPageNavButton(inventory, player, storageCellData, nextPage, NEXT_PAGE_TEXTURE, Language.NEXT_PAGE, searchData, 52);
+                createPageNavButton(inventory, player, previousPage, PREVIOUS_PAGE_TEXTURE, Language.PREVIOUS_PAGE, opener, 46);
+                createPageNavButton(inventory, player, nextPage, NEXT_PAGE_TEXTURE, Language.NEXT_PAGE, opener, 52);
                 if (nextPage != lastPage) {
-                    createPageNavButton(inventory, player, storageCellData, lastPage, LAST_PAGE_TEXTURE, Language.LAST_PAGE, searchData, 53);
+                    createPageNavButton(inventory, player, lastPage, LAST_PAGE_TEXTURE, Language.LAST_PAGE, opener, 53);
                 }
             }
 

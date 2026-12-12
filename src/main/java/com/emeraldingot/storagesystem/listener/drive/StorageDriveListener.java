@@ -16,7 +16,9 @@ import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
 import org.bukkit.event.block.BlockBreakEvent;
 import org.bukkit.event.block.BlockPlaceEvent;
+import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import java.util.List;
 import org.bukkit.event.inventory.InventoryAction;
 import org.bukkit.event.inventory.InventoryClickEvent;
 import org.bukkit.event.inventory.InventoryDragEvent;
@@ -70,20 +72,38 @@ public class StorageDriveListener implements Listener {
             return;
         }
 
-        // As células dentro caem normalmente; só o item do drive é trocado pelo marcado
+        closeTerminalsAround(block.getLocation());
+
+        // Dropa as células explicitamente: setDropItems(false) pode engolir o conteúdo do barril
+        Barrel barrel = (Barrel) block.getState();
+        for (ItemStack item : barrel.getInventory().getContents()) {
+            if (item != null && item.getType() != Material.AIR) {
+                block.getWorld().dropItemNaturally(block.getLocation(), item);
+            }
+        }
+        barrel.getInventory().clear();
+
         event.setDropItems(false);
         if (event.getPlayer().getGameMode() != GameMode.CREATIVE) {
             block.getWorld().dropItemNaturally(block.getLocation(), StorageDriveBlock.getStack());
         }
 
-        closeTerminalsAround(block.getLocation());
         updateControllersLater(block.getLocation());
     }
 
     @EventHandler
     public void onExplode(EntityExplodeEvent event) {
-        for (int i = 0; i < event.blockList().size(); i++) {
-            Block block = event.blockList().get(i);
+        handleExplosion(event.blockList());
+    }
+
+    @EventHandler
+    public void onBlockExplode(BlockExplodeEvent event) {
+        handleExplosion(event.blockList());
+    }
+
+    private static void handleExplosion(List<Block> blocks) {
+        for (int i = 0; i < blocks.size(); i++) {
+            Block block = blocks.get(i);
             if (block.getType() != Material.BARREL || !StorageDriveBlock.isStorageDrive(block.getLocation())) {
                 continue;
             }
@@ -99,7 +119,7 @@ public class StorageDriveListener implements Listener {
             barrel.getInventory().clear();
             block.getWorld().dropItemNaturally(block.getLocation(), StorageDriveBlock.getStack());
             block.setType(Material.AIR);
-            event.blockList().remove(i);
+            blocks.remove(i);
             i--;
 
             updateControllersLater(block.getLocation());

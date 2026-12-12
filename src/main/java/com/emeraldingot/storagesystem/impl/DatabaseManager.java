@@ -44,6 +44,8 @@ public class DatabaseManager {
                     ");";
 
             statement.execute(createItemsTable);
+            // Acelera todas as buscas por célula/material; só cria o índice, não altera nenhuma linha
+            statement.execute("CREATE INDEX IF NOT EXISTS idx_items_cell_material ON items(cell_id, material)");
 
         }
 
@@ -65,9 +67,46 @@ public class DatabaseManager {
         }
     }
 
+    /**
+     * Texto de meta com que o item está guardado nesta célula. Serializar o mesmo item duas vezes nem sempre dá
+     * exatamente o mesmo texto (itens de outros plugins com muitos componentes/PDC), então, se não houver igual,
+     * procura uma linha cujo item seja "similar" e usa o texto dela. Sem nenhuma, devolve o texto novo.
+     */
+    private String resolveMeta(UUID uuid, ItemStack itemStack) {
+        String exact = Base64Util.toBase64(itemStack.getItemMeta());
+        String query = "SELECT item_meta FROM items WHERE cell_id = ? AND material = ?";
+        try (PreparedStatement ps = connection.prepareStatement(query)) {
+            ps.setString(1, uuid.toString());
+            ps.setString(2, itemStack.getType().toString());
+            String similar = null;
+            try (ResultSet rs = ps.executeQuery()) {
+                while (rs.next()) {
+                    String stored = rs.getString("item_meta");
+                    if (exact.equals(stored)) {
+                        return stored;
+                    }
+                    if (similar == null) {
+                        try {
+                            ItemStack row = new ItemStack(itemStack.getType());
+                            row.setItemMeta((ItemMeta) Base64Util.fromBase64(stored));
+                            if (row.isSimilar(itemStack)) {
+                                similar = stored;
+                            }
+                        } catch (Exception ignored) {
+                            // linha ilegível: ignora
+                        }
+                    }
+                }
+            }
+            return similar != null ? similar : exact;
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+    }
+
     public void addItemsToCell(UUID uuid, ItemStack itemStack) {
         String material = itemStack.getType().toString();  // Get the material type
-        String itemMeta = Base64Util.toBase64(itemStack.getItemMeta());  // Get serialized item metadata
+        String itemMeta = resolveMeta(uuid, itemStack);  // Get serialized item metadata
         int amountToAdd = itemStack.getAmount();  // Get the amount of items to add
 
         String selectQuery = "SELECT count FROM items WHERE cell_id = ? AND material = ? AND item_meta = ?";
@@ -115,7 +154,7 @@ public class DatabaseManager {
     public void removeItemsFromCell(UUID uuid, ItemStack itemStack) {
         String material = itemStack.getType().toString();  // Get material (e.g., "OAK_LOG")
 
-        String itemMeta = Base64Util.toBase64(itemStack.getItemMeta());  // Get serialized metadata (can be empty or null)
+        String itemMeta = resolveMeta(uuid, itemStack);  // Get serialized metadata (can be empty or null)
         int amountToRemove = itemStack.getAmount();  // Get the amount to remove
 
         String selectQuery = "SELECT count FROM items WHERE cell_id = ? AND material = ? AND item_meta = ?";
@@ -239,6 +278,8 @@ public class DatabaseManager {
         String updateQuery = "UPDATE items SET material = ?, item_meta = ?, count = ? WHERE item_id = ?";
 
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
+            // Tudo ou nada: se falhar no meio, o banco continua exatamente como estava
+            connection.setAutoCommit(false);
             PreparedStatement preparedUpdateStatement = connection.prepareStatement(updateQuery);
             int batchCount = 0;
 
@@ -277,13 +318,25 @@ public class DatabaseManager {
 
                 preparedUpdateStatement.executeBatch();
                 updateVersion();
+                connection.commit();
             } catch (Exception e) {
                 StorageSystem.getInstance().getLogger().warning("Failed to update database! There will be problems!");
                 throw new RuntimeException(e);
             }
         } catch (Exception e) {
+            try {
+                connection.rollback();
+            } catch (SQLException rollbackError) {
+                StorageSystem.getInstance().getLogger().warning("Could not roll back the database update: " + rollbackError.getMessage());
+            }
             StorageSystem.getInstance().getLogger().warning("Failed to update database! There will be problems!");
             throw new RuntimeException(e);
+        } finally {
+            try {
+                connection.setAutoCommit(true);
+            } catch (SQLException ignored) {
+                // conexão já inutilizável
+            }
         }
     }
 
@@ -294,7 +347,7 @@ public class DatabaseManager {
         try (PreparedStatement preparedStatement = connection.prepareStatement(query)) {
             preparedStatement.setString(1, cellId.toString());       // Set the cell_id parameter
             preparedStatement.setString(2, itemStack.getType().toString());     // Set the material parameter
-            preparedStatement.setString(3, Base64Util.toBase64(itemStack.getItemMeta()));     // Set the item_meta parameter (can be null)
+            preparedStatement.setString(3, resolveMeta(cellId, itemStack));     // Set the item_meta parameter (can be null)
 
             try (ResultSet rs = preparedStatement.executeQuery()) {
                 if (rs.next()) {

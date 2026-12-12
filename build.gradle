@@ -4,7 +4,7 @@ plugins {
 }
 
 group = "com.emeraldingot.storagesystem"
-version = "3.2.0"
+version = "3.5.0"
 
 repositories {
     mavenLocal()
@@ -15,13 +15,15 @@ repositories {
 dependencies {
     testImplementation(platform("org.junit:junit-bom:5.9.1"))
     testImplementation("org.junit.jupiter:junit-jupiter")
+    testRuntimeOnly("org.junit.platform:junit-platform-launcher")
+    testImplementation("org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT")
     compileOnly("org.spigotmc:spigot-api:26.3-R0.1-SNAPSHOT")
-    implementation 'org.xerial:sqlite-jdbc:3.53.2.0'
+    implementation 'org.xerial:sqlite-jdbc:3.53.2.1'
 }
 
 tasks.named('shadowJar') {
     dependencies {
-        exclude(dependency("org.xerial:sqlite-jdbc:3.53.2.0"))
+        exclude(dependency("org.xerial:sqlite-jdbc:3.53.2.1"))
     }
     exclude 'META-INF/maven/**'
 }

@@ -9,15 +9,26 @@ import org.bukkit.block.Dispenser;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.event.block.BlockExplodeEvent;
 import org.bukkit.event.entity.EntityExplodeEvent;
+import java.util.List;
 import org.bukkit.inventory.Inventory;
 
 public class StorageControllerExplodeListener implements Listener {
     @EventHandler
-    public void onBlockExplode(EntityExplodeEvent event) {
+    public void onEntityExplode(EntityExplodeEvent event) {
+        handle(event.blockList());
+    }
 
-        for (int i = 0; i < event.blockList().size(); i++) {
-            Block block = event.blockList().get(i);
+    @EventHandler
+    public void onBlockExplode(BlockExplodeEvent event) {
+        handle(event.blockList());
+    }
+
+    private static void handle(List<Block> blocks) {
+
+        for (int i = 0; i < blocks.size(); i++) {
+            Block block = blocks.get(i);
             if (block.getType() != Material.DISPENSER) {
                 continue;
             }
@@ -42,7 +53,7 @@ public class StorageControllerExplodeListener implements Listener {
             }
             block.getWorld().dropItemNaturally(block.getLocation(), StorageControllerBlock.getStack());
             block.setType(Material.AIR);
-            event.blockList().remove(i);
+            blocks.remove(i);
             i--;
         }
 

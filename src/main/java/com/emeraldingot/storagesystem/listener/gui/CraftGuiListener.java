@@ -24,11 +24,19 @@ public class CraftGuiListener implements Listener {
             return;
         }
 
-        event.setCancelled(true);
         ItemStack[] ghosts = holder.getGhosts();
 
-        // Shift-click num item do inventário coloca um fantasma na primeira casa livre da grade
+        // Cliques no inventário do jogador funcionam normalmente (para pegar o item no cursor),
+        // exceto os que mexeriam na tela de cima
         if (event.getClickedInventory() != top) {
+            if (event.getAction() != InventoryAction.MOVE_TO_OTHER_INVENTORY
+                    && event.getAction() != InventoryAction.COLLECT_TO_CURSOR) {
+                // O inventário muda: atualiza o resultado no tick seguinte
+                Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () -> TerminalCraftPage.refresh(holder));
+                return;
+            }
+            event.setCancelled(true);
+            // Shift-click num item do inventário coloca um fantasma na primeira casa livre da grade
             if (event.getAction() == InventoryAction.MOVE_TO_OTHER_INVENTORY) {
                 ItemStack current = event.getCurrentItem();
                 if (current != null && !current.getType().isAir()) {
@@ -44,6 +52,9 @@ public class CraftGuiListener implements Listener {
             }
             return;
         }
+
+        // Tudo na tela de cima é virtual: nada pode ser retirado (barreira, resultado, painéis...)
+        event.setCancelled(true);
 
         int slot = event.getSlot();
 
@@ -70,6 +81,12 @@ public class CraftGuiListener implements Listener {
                 }
             }
             TerminalCraftPage.refresh(holder);
+        } else if (slot == TerminalCraftPage.SYSTEM_SLOT) {
+            holder.setUseSystem(!holder.isUseSystem());
+            TerminalCraftPage.refresh(holder);
+        } else if (slot == TerminalCraftPage.RECIPES_SLOT && com.emeraldingot.storagesystem.impl.RecipeBrowserLink.isAvailable()) {
+            Bukkit.getScheduler().runTask(StorageSystem.getInstance(), () ->
+                    com.emeraldingot.storagesystem.impl.RecipeBrowserLink.open(player, holder.getStorageCellData()));
         } else if (slot == TerminalCraftPage.CLEAR_SLOT) {
             java.util.Arrays.fill(ghosts, null);
             TerminalCraftPage.refresh(holder);

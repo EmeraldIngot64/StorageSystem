@@ -169,8 +169,8 @@ public class ControllerManager {
             StorageControllerBlock.setOffline(dispenser.getInventory());
         }
 
-        recalculateUsed(location);
         checkBytesUsed(location);
+        recalculateUsed(location);
 
     }
 
@@ -244,40 +244,6 @@ public class ControllerManager {
     }
 
 
-    // TODO: refactor this into the database and store the locations, their current cell UUID, and capacity max and current
-
-    // TODO: centralize changing of these fields
-    public void changeUsed(Location location, ItemStack itemStack, boolean subtract) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
-        ItemMeta itemMeta = cell.getItemMeta();
-        List<String> lore = itemMeta.getLore();
-
-        int oldFilledAmount = Integer.parseInt(lore.get(0).split(": ")[1].split("/")[0]);
-        String maxAmount = lore.get(0).split(": ")[1].split("/")[1];
-        int modifier = subtract ? -1 : 1;
-//        System.out.println(getScaledAmount(itemStack) * modifier);
-        lore.set(0, ChatColor.WHITE + "Stored: " + (oldFilledAmount + getScaledAmount(itemStack) * modifier) + "/" + maxAmount);
-        itemMeta.setLore(lore);
-        cell.setItemMeta(itemMeta);
-    }
-
-    public boolean canHold(Location location, ItemStack itemStack) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
-        ItemMeta itemMeta = cell.getItemMeta();
-        List<String> lore = itemMeta.getLore();
-
-
-        int oldFilledAmount = Integer.parseInt(lore.get(0).split(": ")[1].split("/")[0]);
-        int maxAmount = Integer.parseInt(lore.get(0).split(": ")[1].split("/")[1].split(" bytes")[0]);
-        if ((oldFilledAmount + getScaledAmount(itemStack)) > maxAmount) {
-            return false;
-        } else {
-            return true;
-        }
-    }
-
     public void recalculateUsed(Location location) {
         for (ItemStack cell : getCells(location)) {
             recalculateUsed(cell);
@@ -296,27 +262,25 @@ public class ControllerManager {
         cell.setItemMeta(itemMeta);
     }
 
+    // Conserta contadores abaixo do real (ex.: célula melhorada no craft zerava bytes_used).
+    // Só aumenta, nunca diminui: não permite estourar a capacidade e não apaga contagem por engano.
     public void checkBytesUsed(Location location) {
-        Dispenser dispenser = (Dispenser) location.getBlock().getState();
-        ItemStack cell = dispenser.getInventory().getItem(4);
+        for (ItemStack cell : getCells(location)) {
+            UUID uuid = StorageCell.getUuid(cell);
+            if (uuid.equals(StorageCell.EMPTY_UUID)) {
+                continue;
+            }
 
-        if (cell == null) {
-            return;
-        }
+            int realBytesUsed = 0;
+            for (ItemStack itemStack : DatabaseManager.getInstance().getItemsByCellUUID(uuid)) {
+                realBytesUsed += TerminalGuiClickListener.getScaledByteValue(itemStack);
+            }
 
-        UUID uuid = StorageCell.getUuid(cell);
-
-        int storedBytesUsed = StorageCell.getBytesUsed(cell);
-
-        int realBytesUsed = 0;
-        for (ItemStack itemStack : DatabaseManager.getInstance().getItemsByCellUUID(uuid)) {
-            realBytesUsed += TerminalGuiClickListener.getScaledByteValue(itemStack);
-        }
-
-        if (realBytesUsed != storedBytesUsed) {
-//            System.out.println("something awful has happened!");
-        } else {
-//            System.out.println("everything working as expected");
+            if (realBytesUsed > StorageCell.getBytesUsed(cell)) {
+                ItemMeta meta = cell.getItemMeta();
+                meta.getPersistentDataContainer().set(StorageCell.BYTES_USED_KEY, PersistentDataType.INTEGER, realBytesUsed);
+                cell.setItemMeta(meta);
+            }
         }
     }
 

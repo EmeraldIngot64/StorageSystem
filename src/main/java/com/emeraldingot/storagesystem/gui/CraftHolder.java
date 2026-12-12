@@ -8,9 +8,28 @@ import org.bukkit.inventory.ItemStack;
 public class CraftHolder extends StorageSystemHolder {
     private final ItemStack[] ghosts = new ItemStack[9];
     private Inventory inventory;
+    private org.bukkit.entity.Player player;
+    private boolean useSystem = true;
 
     public CraftHolder(StorageCellData storageCellData) {
         super(storageCellData, 0);
+    }
+
+    public org.bukkit.entity.Player getPlayer() {
+        return player;
+    }
+
+    public void setPlayer(org.bukkit.entity.Player player) {
+        this.player = player;
+    }
+
+    // Se os ingredientes que faltam no inventário podem sair do sistema
+    public boolean isUseSystem() {
+        return useSystem;
+    }
+
+    public void setUseSystem(boolean useSystem) {
+        this.useSystem = useSystem;
     }
 
     public ItemStack[] getGhosts() {

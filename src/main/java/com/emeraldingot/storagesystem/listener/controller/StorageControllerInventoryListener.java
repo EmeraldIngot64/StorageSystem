@@ -78,6 +78,21 @@ public class StorageControllerInventoryListener implements Listener {
 
     }
 
+    // Funil e similares não tiram nem colocam nada no controlador (a célula e o painel de status)
+    @EventHandler
+    public void onMove(org.bukkit.event.inventory.InventoryMoveItemEvent event) {
+        if (isController(event.getSource()) || isController(event.getDestination())) {
+            event.setCancelled(true);
+        }
+    }
+
+    private static boolean isController(org.bukkit.inventory.Inventory inventory) {
+        if (!(inventory.getHolder() instanceof org.bukkit.block.Dispenser dispenser)) {
+            return false;
+        }
+        return StorageControllerBlock.isStorageController(dispenser.getLocation());
+    }
+
     @EventHandler
     public void onInventoryDrag(InventoryDragEvent event) {
 

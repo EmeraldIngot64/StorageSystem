@@ -18,6 +18,7 @@ public class StorageSystemTabCompleter implements TabCompleter {
 
         if (strings.length == 1) {
             argumentList.add("items");
+            argumentList.add("network");
         }
 
 

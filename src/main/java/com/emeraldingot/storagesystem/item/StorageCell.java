@@ -3,12 +3,15 @@ package com.emeraldingot.storagesystem.item;
 import com.emeraldingot.storagesystem.StorageSystem;
 import com.emeraldingot.storagesystem.impl.StorageCellType;
 import com.emeraldingot.storagesystem.langauge.Language;
+import com.emeraldingot.storagesystem.util.SkullUtil;
+import org.bukkit.ChatColor;
 import org.bukkit.Material;
 import org.bukkit.NamespacedKey;
 import org.bukkit.inventory.ItemStack;
 import org.bukkit.inventory.meta.ItemMeta;
 import org.bukkit.persistence.PersistentDataType;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import java.util.logging.Level;
@@ -131,6 +134,38 @@ public abstract class StorageCell {
     }
 
 
+    // Monta o item de qualquer tier; as subclasses só informam tier, textura e nome
+    protected static ItemStack build(StorageCellType type, String textureUrl, String name, int filledBytes, UUID uuid) {
+        try {
+            ItemStack stack = SkullUtil.createPlayerHead(textureUrl);
+            ItemMeta itemMeta = stack.getItemMeta();
+            itemMeta.setDisplayName(ChatColor.YELLOW + name);
+            itemMeta.setMaxStackSize(1);
+
+            ArrayList<String> lore = new ArrayList<>();
+
+            lore.add(ChatColor.WHITE + "Stored: " + filledBytes + "/" + type.getCapacity() + " bytes");
+
+            if (uuid.equals(StorageCell.EMPTY_UUID)) {
+                lore.add(ChatColor.WHITE + "Cell ID: unset");
+            } else {
+                lore.add(ChatColor.WHITE + "Cell ID: " + uuid);
+            }
+
+            lore.add(ChatColor.RESET + "" + ChatColor.DARK_GRAY + "StorageSystem");
+            itemMeta.setLore(lore);
+
+            itemMeta.getPersistentDataContainer().set(CELL_UUID_KEY, PersistentDataType.STRING, uuid.toString());
+            itemMeta.getPersistentDataContainer().set(CELL_TYPE_KEY, PersistentDataType.STRING, type.toString());
+            itemMeta.getPersistentDataContainer().set(BYTES_USED_KEY, PersistentDataType.INTEGER, filledBytes);
+
+            stack.setItemMeta(itemMeta);
+            return stack;
+        } catch (Exception e) {
+            return new ItemStack(Material.PAPER);
+        }
+    }
+
     public ItemStack getStack() {
         return getStack(0, null);
     }
@@ -153,6 +188,6 @@ public abstract class StorageCell {
 
     public static int getCapacity(ItemStack itemStack) {
         StorageCellType storageCellType = StorageCellType.valueOf(itemStack.getItemMeta().getPersistentDataContainer().get(CELL_TYPE_KEY, PersistentDataType.STRING));
-        return storageCellType.getCell().getCapacity();
+        return storageCellType.getCapacity();
     }
 }
