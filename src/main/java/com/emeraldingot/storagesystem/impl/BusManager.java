@@ -81,28 +81,83 @@ public class BusManager {
         return NetworkManager.getBuses(controller);
     }
 
-    private static boolean runBus(Dropper bus, Location controller, StorageCellData data) {
+    // Inventário para onde o bus aponta, ou null se a frente dele não for um alvo válido
+    static Inventory targetInventory(Dropper bus, Location controller) {
         Block busBlock = bus.getBlock();
         Block target = busBlock.getRelative(((Directional) busBlock.getBlockData()).getFacing());
 
         if (target.getLocation().equals(controller)) {
-            return false;
+            return null;
         }
         if (!(target.getState() instanceof Container container) || !TARGET_TYPES.contains(container.getInventory().getType())) {
-            return false;
+            return null;
         }
         // Partes do próprio sistema não são alvo
         if (StorageControllerBlock.isStorageController(target.getLocation()) || isBus(target)
                 || (target.getType() == Material.BARREL && StorageDriveBlock.isStorageDrive(target.getLocation()))) {
+            return null;
+        }
+        return container.getInventory();
+    }
+
+    // Inventários externos (bus de armazenamento) da rede de um controller
+    public static List<Inventory> externalInventories(Location controller) {
+        List<Inventory> result = new ArrayList<>();
+        for (Dropper bus : getBuses(controller)) {
+            if (StorageBusBlock.getType(bus) != StorageBusBlock.BusType.STORAGE) {
+                continue;
+            }
+            Inventory inventory = targetInventory(bus, controller);
+            if (inventory != null) {
+                result.add(inventory);
+            }
+        }
+        return result;
+    }
+
+    // Algum inventário externo da rede está aberto por um jogador
+    public static boolean hasOpenExternal(Location controller) {
+        for (Inventory inventory : externalInventories(controller)) {
+            if (!inventory.getViewers().isEmpty()) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    // Este inventário é externo de algum controller com terminal aberto agora
+    public static boolean isInUseExternal(Location inventoryLocation) {
+        if (inventoryLocation == null) {
+            return false;
+        }
+        ControllerManager manager = ControllerManager.getInstance();
+        for (Location controller : manager.getControllersInUse()) {
+            for (Inventory inventory : externalInventories(controller)) {
+                if (inventoryLocation.equals(inventory.getLocation())) {
+                    return true;
+                }
+            }
+        }
+        return false;
+    }
+
+    private static boolean runBus(Dropper bus, Location controller, StorageCellData data) {
+        StorageBusBlock.BusFilter filter = StorageBusBlock.getFilter(bus);
+        // O bus de armazenamento não move itens: o terminal é que enxerga o inventário dele
+        if (filter.type() == StorageBusBlock.BusType.STORAGE) {
             return false;
         }
 
-        StorageBusBlock.BusFilter filter = StorageBusBlock.getFilter(bus);
-        Inventory inventory = container.getInventory();
+        Inventory inventory = targetInventory(bus, controller);
+        if (inventory == null) {
+            return false;
+        }
 
+        // Sem laço: o inventário que este bus move não entra na conta como armazenamento externo
+        StorageCellData scoped = data.excluding(inventory);
         return filter.type() == StorageBusBlock.BusType.IMPORT
-                ? importItems(inventory, data, filter)
-                : exportItems(inventory, data, filter);
+                ? importItems(inventory, scoped, filter)
+                : exportItems(inventory, scoped, filter);
     }
 
     private static boolean importItems(Inventory inventory, StorageCellData data, StorageBusBlock.BusFilter filter) {

@@ -21,6 +21,7 @@ public class ItemsGUI {
         inventory.addItem(StorageDriveBlock.getStack());
         inventory.addItem(StorageBusBlock.getStack(StorageBusBlock.BusType.IMPORT));
         inventory.addItem(StorageBusBlock.getStack(StorageBusBlock.BusType.EXPORT));
+        inventory.addItem(StorageBusBlock.getStack(StorageBusBlock.BusType.STORAGE));
         inventory.addItem(StorageTerminal.getStack());
         for (com.emeraldingot.storagesystem.block.StorageNetworkBlock.NodeType type : com.emeraldingot.storagesystem.block.StorageNetworkBlock.NodeType.values()) {
             inventory.addItem(com.emeraldingot.storagesystem.block.StorageNetworkBlock.getStack(type));

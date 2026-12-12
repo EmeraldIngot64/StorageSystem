@@ -18,10 +18,14 @@ import java.util.List;
 public class StorageBusBlock {
 
     public enum BusType {
-        IMPORT, EXPORT;
+        IMPORT, EXPORT, STORAGE;
 
         public String getItemName() {
-            return this == IMPORT ? Language.STORAGE_IMPORT_BUS_ITEM : Language.STORAGE_EXPORT_BUS_ITEM;
+            return switch (this) {
+                case IMPORT -> Language.STORAGE_IMPORT_BUS_ITEM;
+                case EXPORT -> Language.STORAGE_EXPORT_BUS_ITEM;
+                case STORAGE -> Language.STORAGE_STORAGE_BUS_ITEM;
+            };
         }
     }
 
@@ -33,7 +37,8 @@ public class StorageBusBlock {
                 return !listed;
             }
             if (items.isEmpty()) {
-                return type == BusType.IMPORT;
+                // Import aceita tudo; o bus de armazenamento sem filtro expõe tudo do inventário
+                return type == BusType.IMPORT || type == BusType.STORAGE;
             }
             return listed;
         }

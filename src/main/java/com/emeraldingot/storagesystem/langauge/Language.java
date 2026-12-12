@@ -16,6 +16,7 @@ public class Language {
     // Buses de import/export e a GUI de filtro
     public static final String STORAGE_IMPORT_BUS_ITEM = ChatColor.YELLOW + "Storage Import Bus";
     public static final String STORAGE_EXPORT_BUS_ITEM = ChatColor.YELLOW + "Storage Export Bus";
+    public static final String STORAGE_STORAGE_BUS_ITEM = ChatColor.YELLOW + "Storage Bus";
     public static final String STORAGE_BUS_TITLE = ChatColor.YELLOW + "Storage Bus Filter";
     public static final String BUS_MODE_WHITELIST = ChatColor.GREEN + "Mode: Whitelist";
     public static final String BUS_MODE_BLACKLIST = ChatColor.RED + "Mode: Blacklist";

@@ -123,10 +123,26 @@ public class StorageBusListener implements Listener {
         }
     }
 
+    // Enquanto um terminal usa a rede, o inventário externo de um bus de armazenamento não pode mudar por fora
+    @EventHandler
+    public void onOpenExternal(InventoryOpenEvent event) {
+        if (event.getInventory().getLocation() != null && BusManager.isInUseExternal(event.getInventory().getLocation())) {
+            event.setCancelled(true);
+            event.getPlayer().sendMessage(Language.CONTROLLER_IN_USE_MESSAGE);
+        }
+    }
+
     // Hopper não mexe no bus
     @EventHandler
     public void onMove(InventoryMoveItemEvent event) {
         if (isBusInventory(event.getSource()) || isBusInventory(event.getDestination())) {
+            event.setCancelled(true);
+            return;
+        }
+        // Hoppers também não mexem no inventário externo enquanto o terminal usa a rede
+        if (!com.emeraldingot.storagesystem.impl.ControllerManager.getInstance().getControllersInUse().isEmpty()
+                && (BusManager.isInUseExternal(event.getSource().getLocation())
+                || BusManager.isInUseExternal(event.getDestination().getLocation()))) {
             event.setCancelled(true);
         }
     }

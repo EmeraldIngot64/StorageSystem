@@ -12,6 +12,7 @@ public class StorageBusRecipe {
     public void registerRecipe(Plugin plugin) {
         register(plugin, "storage_import_bus", StorageBusBlock.BusType.IMPORT, Material.HOPPER);
         register(plugin, "storage_export_bus", StorageBusBlock.BusType.EXPORT, Material.DROPPER);
+        register(plugin, "storage_external_bus", StorageBusBlock.BusType.STORAGE, Material.CHEST);
     }
 
     private void register(Plugin plugin, String key, StorageBusBlock.BusType type, Material top) {

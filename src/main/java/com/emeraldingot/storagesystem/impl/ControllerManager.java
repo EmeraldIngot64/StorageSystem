@@ -104,8 +104,15 @@ public class ControllerManager {
         }
     }
 
-    // Algum drive do controlador está aberto por um jogador
+    public java.util.Set<Location> getControllersInUse() {
+        return new java.util.HashSet<>(controllersInUse.keySet());
+    }
+
+    // Algum drive (ou inventário externo de um bus de armazenamento) do controlador está aberto por um jogador
     public boolean isDriveOpen(Location location) {
+        if (BusManager.hasOpenExternal(location)) {
+            return true;
+        }
         for (Barrel drive : getDrives(location)) {
             if (!drive.getInventory().getViewers().isEmpty()) {
                 return true;
