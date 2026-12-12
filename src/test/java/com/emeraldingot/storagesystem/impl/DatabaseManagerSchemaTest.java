@@ -90,4 +90,24 @@ class DatabaseManagerSchemaTest {
             assertEquals(3, rs.getInt(1));
         }
     }
+
+    @Test
+    void summarisesCellsOrderedByTotalItems() throws Exception {
+        createOldDatabase();
+        try (Connection c = DriverManager.getConnection(url()); Statement s = c.createStatement()) {
+            s.execute("INSERT INTO storage_cells (cell_id) VALUES ('22222222-2222-2222-2222-222222222222')");
+            s.execute("INSERT INTO items (cell_id, material, item_meta, count) VALUES " +
+                    "('22222222-2222-2222-2222-222222222222', 'STONE', 'META-C', 999999)");
+        }
+
+        DatabaseManager manager = new DatabaseManager(new File(dir, "database.db").getAbsolutePath());
+        java.util.List<DatabaseManager.CellSummary> summaries = manager.getCellSummaries();
+        manager.closeConnection();
+
+        assertEquals(2, summaries.size());
+        assertEquals(java.util.UUID.fromString("22222222-2222-2222-2222-222222222222"), summaries.get(0).uuid());
+        assertEquals(999999, summaries.get(0).totalItems());
+        assertEquals(2, summaries.get(1).stacks());
+        assertEquals(123463, summaries.get(1).totalItems());
+    }
 }

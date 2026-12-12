@@ -240,6 +240,27 @@ public class DatabaseManager {
         return itemList;
     }
 
+    // Resumo de uma célula no banco: quantas pilhas diferentes e quantos itens no total
+    public record CellSummary(UUID uuid, int stacks, long totalItems) {}
+
+    // Todas as células que têm itens guardados, da que mais tem para a que menos tem
+    public List<CellSummary> getCellSummaries() {
+        List<CellSummary> summaries = new ArrayList<>();
+        String query = "SELECT cell_id, COUNT(*) AS stacks, SUM(count) AS total FROM items GROUP BY cell_id ORDER BY total DESC";
+        try (Statement statement = connection.createStatement(); ResultSet rs = statement.executeQuery(query)) {
+            while (rs.next()) {
+                try {
+                    summaries.add(new CellSummary(UUID.fromString(rs.getString("cell_id")), rs.getInt("stacks"), rs.getLong("total")));
+                } catch (IllegalArgumentException ignored) {
+                    // cell_id que não é UUID: ignora a linha
+                }
+            }
+        } catch (SQLException e) {
+            throw new RuntimeException(e);
+        }
+        return summaries;
+    }
+
     public int getVersion() {
         try {
             ResultSet versionResultSet = connection.createStatement().executeQuery("SELECT data_version FROM metadata LIMIT 1;");
