@@ -10,6 +10,10 @@ data-version: 1
 
 # Buses de import/export: intervalo em ticks e itens movidos por ciclo
 bus-interval-ticks: 20
+
+# Metas de estoque (/storagesystem keep): de quanto em quanto tempo a rede repõe, e o máximo fabricado por item a cada vez
+keep-stock-interval-ticks: 100
+keep-stock-max-per-cycle: 64
 bus-items-per-cycle: 64
 # Cabos: maximo de cabos conectados em uma rede
 cable-max-length: 128

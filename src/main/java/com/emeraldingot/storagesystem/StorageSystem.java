@@ -150,6 +150,7 @@ public class StorageSystem extends JavaPlugin {
             databaseManager = new DatabaseManager(getDataFolder().getAbsolutePath() + "/database.db");
             databaseManager.update();
             BusManager.start(this);
+            com.emeraldingot.storagesystem.crafting.KeepStock.start(this);
         } catch (SQLException e) {
             e.printStackTrace();
             // Disable the plugin if the database connection fails, because we don't want enabled plugin with no functionality.

@@ -14,7 +14,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-// Padrão codificado: um papel que guarda o id de uma receita (do Minecraft ou da composteira); vive nos drives da rede
+// Padrão codificado: um papel que guarda o id de uma receita do Minecraft; vive nos drives da rede
 public final class CraftingPattern {
     private CraftingPattern() {}
 
@@ -65,10 +65,10 @@ public final class CraftingPattern {
         return item.getItemMeta().getPersistentDataContainer().get(patternKey(), PersistentDataType.STRING);
     }
 
-    // Só para padrões de receitas do Minecraft (null para a composteira)
+    // A chave da receita do Minecraft gravada no padrão
     public static NamespacedKey getRecipeKey(ItemStack item) {
         String id = getId(item);
-        return id == null || id.startsWith(PatternRecipeFactory.COMPOSTER_PREFIX) ? null : NamespacedKey.fromString(id);
+        return id == null ? null : NamespacedKey.fromString(id);
     }
 
     // A receita que o planejador usa, venha o padrão de onde vier; null se a receita não existe mais
@@ -76,10 +76,6 @@ public final class CraftingPattern {
         String id = getId(item);
         if (id == null) {
             return null;
-        }
-        if (id.startsWith(PatternRecipeFactory.COMPOSTER_PREFIX)) {
-            Material material = Material.matchMaterial(id.substring(PatternRecipeFactory.COMPOSTER_PREFIX.length()));
-            return material == null ? null : PatternRecipeFactory.composter(material);
         }
         NamespacedKey key = NamespacedKey.fromString(id);
         return key == null ? null : PatternRecipeFactory.fromKey(key);

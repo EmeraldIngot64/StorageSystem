@@ -33,7 +33,7 @@ public class StorageSystemCommand implements CommandExecutor {
 
     private static final int CELLS_PER_LIST = 20;
     // Subcomandos que jogadores comuns (storagesystem.use) podem usar sobre a própria rede
-    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info", "priority", "filter", "autocraft");
+    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info", "priority", "filter", "autocraft", "keep");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -70,6 +70,7 @@ public class StorageSystemCommand implements CommandExecutor {
             case "unclaim" -> unclaim(sender);
             case "pattern" -> pattern(sender, args);
             case "autocraft" -> autocraft(sender, args);
+            case "keep" -> keep(sender, args);
             default -> {
                 sender.sendMessage(ChatColor.RED + "Unknown subcommand: " + args[0]);
                 return false;
@@ -597,6 +598,66 @@ public class StorageSystemCommand implements CommandExecutor {
         }
         if (!result.overflow().isEmpty()) {
             player.sendMessage(ChatColor.YELLOW + "The storage is full: some of the result was given to you.");
+        }
+    }
+
+    // /storagesystem keep <item> <quantidade> | keep remove <item> | keep list
+    // A rede mantém essa quantidade do item em estoque, fabricando a diferença com os padrões
+    private void keep(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        Location controller = targetController(player);
+        if (controller == null || !NetworkAccess.checkAndWarn(player, List.of(controller))) {
+            return;
+        }
+        var targets = com.emeraldingot.storagesystem.crafting.KeepStock.get(controller);
+
+        if (args.length < 2 || args[1].equalsIgnoreCase("list")) {
+            if (targets.isEmpty()) {
+                player.sendMessage(ChatColor.YELLOW + "No stock targets. Use /storagesystem keep <item> <amount>.");
+                return;
+            }
+            player.sendMessage(ChatColor.YELLOW + "The network keeps in stock:");
+            targets.forEach((material, amount) -> player.sendMessage(ChatColor.GRAY + " - " + ChatColor.WHITE + amount + "x "
+                    + material.name().toLowerCase().replace('_', ' ')));
+            return;
+        }
+
+        boolean remove = args[1].equalsIgnoreCase("remove");
+        String name = remove ? (args.length > 2 ? args[2] : "") : args[1];
+        Material material = parseMaterial(name);
+        if (material == null) {
+            player.sendMessage(ChatColor.RED + "Usage: /storagesystem keep <item> <amount>  |  keep remove <item>  |  keep list");
+            return;
+        }
+
+        int amount = 0;
+        if (!remove) {
+            if (args.length < 3) {
+                player.sendMessage(ChatColor.RED + "Usage: /storagesystem keep <item> <amount>");
+                return;
+            }
+            try {
+                amount = Integer.parseInt(args[2]);
+            } catch (NumberFormatException e) {
+                player.sendMessage(ChatColor.RED + "The amount must be a whole number.");
+                return;
+            }
+        }
+
+        if (!com.emeraldingot.storagesystem.crafting.KeepStock.set(controller, material, amount)) {
+            player.sendMessage(ChatColor.RED + "A network can keep at most "
+                    + com.emeraldingot.storagesystem.crafting.KeepStock.MAX_TARGETS + " items in stock.");
+            return;
+        }
+        String pretty = material.name().toLowerCase().replace('_', ' ');
+        if (amount <= 0) {
+            player.sendMessage(ChatColor.GREEN + "The network no longer keeps " + pretty + " in stock.");
+        } else {
+            player.sendMessage(ChatColor.GREEN + "The network will keep " + Math.min(amount, com.emeraldingot.storagesystem.crafting.KeepStock.MAX_AMOUNT)
+                    + "x " + pretty + " in stock" + ChatColor.GRAY + " (it crafts the difference from the patterns in the drives).");
         }
     }
 }

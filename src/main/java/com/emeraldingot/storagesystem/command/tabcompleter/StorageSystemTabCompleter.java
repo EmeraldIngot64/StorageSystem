@@ -9,7 +9,7 @@ import java.util.ArrayList;
 import java.util.List;
 
 public class StorageSystemTabCompleter implements TabCompleter {
-    private static final List<String> PLAYER_SUBCOMMANDS = List.of("trust", "untrust", "owner", "info", "priority", "filter", "autocraft");
+    private static final List<String> PLAYER_SUBCOMMANDS = List.of("trust", "untrust", "owner", "info", "priority", "filter", "autocraft", "keep");
     private static final List<String> ADMIN_SUBCOMMANDS = List.of("items", "network", "cells", "restore", "claim", "unclaim", "pattern");
     private static final int MAX_SUGGESTIONS = 40;
 
@@ -44,7 +44,7 @@ public class StorageSystemTabCompleter implements TabCompleter {
             if (admin && sub.equals("cells")) {
                 argumentList.add("unlocated");
             }
-            if (sub.equals("pattern") || sub.equals("autocraft")) {
+            if (sub.equals("pattern") || sub.equals("autocraft") || sub.equals("keep")) {
                 String typed = strings[1].toLowerCase();
                 for (Material material : Material.values()) {
                     if (material.isItem() && !material.isAir() && !material.name().startsWith("LEGACY_")

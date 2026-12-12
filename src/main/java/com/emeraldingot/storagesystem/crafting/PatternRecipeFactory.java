@@ -47,8 +47,6 @@ public final class PatternRecipeFactory {
             }
         } else if (recipe instanceof ShapelessRecipe shapeless) {
             choices.addAll(shapeless.getChoiceList());
-        } else if (recipe instanceof org.bukkit.inventory.CookingRecipe<?> cooking) {
-            choices.add(cooking.getInputChoice());
         } else if (recipe instanceof org.bukkit.inventory.StonecuttingRecipe stonecutting) {
             choices.add(stonecutting.getInputChoice());
         } else {
@@ -110,35 +108,10 @@ public final class PatternRecipeFactory {
 
     // Nome da estação que executa a receita (aparece na descrição do padrão)
     public static String station(Recipe recipe) {
-        if (recipe instanceof org.bukkit.inventory.BlastingRecipe) {
-            return "Blast Furnace";
-        }
-        if (recipe instanceof org.bukkit.inventory.SmokingRecipe) {
-            return "Smoker";
-        }
-        if (recipe instanceof org.bukkit.inventory.CampfireRecipe) {
-            return "Campfire";
-        }
-        if (recipe instanceof org.bukkit.inventory.FurnaceRecipe) {
-            return "Furnace";
-        }
         if (recipe instanceof org.bukkit.inventory.StonecuttingRecipe) {
             return "Stonecutter";
         }
         return "Crafting Table";
     }
 
-    public static final String COMPOSTER_PREFIX = "composter:";
-
-    // Composteira: N itens iguais viram 1 farinha de osso (valor esperado, ver CompostRules)
-    public static PatternRecipe composter(Material material) {
-        if (!CompostRules.isCompostable(material)) {
-            return null;
-        }
-        List<List<String>> ingredients = new ArrayList<>();
-        for (int i = 0; i < CompostRules.itemsPerBoneMeal(material); i++) {
-            ingredients.add(List.of(material.name()));
-        }
-        return new PatternRecipe(COMPOSTER_PREFIX + material.name(), CompostRules.OUTPUT, 1, ingredients);
-    }
 }

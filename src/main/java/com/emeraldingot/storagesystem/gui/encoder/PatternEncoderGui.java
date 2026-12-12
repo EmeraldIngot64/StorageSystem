@@ -1,7 +1,6 @@
 package com.emeraldingot.storagesystem.gui.encoder;
 
 import com.emeraldingot.storagesystem.StorageSystem;
-import com.emeraldingot.storagesystem.crafting.CompostRules;
 import com.emeraldingot.storagesystem.crafting.PatternEncoding;
 import com.emeraldingot.storagesystem.crafting.PatternEncoding.Encoded;
 import com.emeraldingot.storagesystem.crafting.PatternEncoding.Station;
@@ -34,17 +33,9 @@ import java.util.UUID;
  */
 public class PatternEncoderGui implements Listener {
 
-    private static final int[] STATION_SLOTS = {10, 11, 12, 14, 15, 16};
-    private static final int COMPOSTER_INPUT = 13;
+    private static final int[] STATION_SLOTS = {11, 15};
 
     private static final class ChooserHolder implements InventoryHolder {
-        @Override
-        public Inventory getInventory() {
-            return null;
-        }
-    }
-
-    private static final class ComposterHolder implements InventoryHolder {
         @Override
         public Inventory getInventory() {
             return null;
@@ -82,29 +73,7 @@ public class PatternEncoderGui implements Listener {
 
     private static void openStation(Player player, Station station) {
         String title = ChatColor.DARK_GRAY + "Encode: " + station.label;
-        if (station == Station.COMPOSTER) {
-            Inventory inventory = Bukkit.createInventory(new ComposterHolder(), 27, title);
-            ItemStack filler = new ItemStack(Material.GRAY_STAINED_GLASS_PANE);
-            ItemMeta meta = filler.getItemMeta();
-            meta.setHideTooltip(true);
-            filler.setItemMeta(meta);
-            for (int i = 0; i < 27; i++) {
-                inventory.setItem(i, filler);
-            }
-            inventory.setItem(COMPOSTER_INPUT, null);
-            sessions.put(player.getUniqueId(), new Session(station, inventory));
-            player.openInventory(inventory);
-            player.sendMessage(ChatColor.YELLOW + "Click a compostable item to choose it, then close the screen.");
-            return;
-        }
-
-        var view = switch (station) {
-            case CRAFTING -> MenuType.CRAFTING.create(player, title);
-            case FURNACE -> MenuType.FURNACE.create(player, title);
-            case BLAST_FURNACE -> MenuType.BLAST_FURNACE.create(player, title);
-            case SMOKER -> MenuType.SMOKER.create(player, title);
-            default -> MenuType.STONECUTTER.create(player, title);
-        };
+        var view = station == Station.CRAFTING ? MenuType.CRAFTING.create(player, title) : MenuType.STONECUTTER.create(player, title);
         sessions.put(player.getUniqueId(), new Session(station, view.getTopInventory()));
         player.openInventory(view);
         player.sendMessage(ChatColor.YELLOW + "Set up the recipe (JEI and the recipe book work here), then close the screen.");
@@ -139,35 +108,6 @@ public class PatternEncoderGui implements Listener {
             return;
         }
 
-        if (session.station() == Station.COMPOSTER) {
-            event.setCancelled(true);
-            ItemStack picked = null;
-            if (event.getClickedInventory() == top) {
-                if (event.getSlot() == COMPOSTER_INPUT) {
-                    picked = event.getCursor() != null && !event.getCursor().getType().isAir() ? event.getCursor() : null;
-                    if (picked == null) {
-                        top.setItem(COMPOSTER_INPUT, null);
-                        return;
-                    }
-                }
-            } else {
-                picked = event.getCurrentItem();
-            }
-            if (picked == null || picked.getType().isAir()) {
-                return;
-            }
-            if (!CompostRules.isCompostable(picked.getType())) {
-                player.sendMessage(ChatColor.RED + "That item cannot be composted.");
-                return;
-            }
-            ItemStack ghost = new ItemStack(picked.getType());
-            ItemMeta meta = ghost.getItemMeta();
-            meta.setLore(List.of(ChatColor.GRAY + "" + CompostRules.itemsPerBoneMeal(picked.getType()) + " of these make 1 bone meal"));
-            ghost.setItemMeta(meta);
-            top.setItem(COMPOSTER_INPUT, ghost);
-            return;
-        }
-
         // O resultado é só uma prévia: não pode ser retirado
         if (event.getClickedInventory() == top && event.getSlot() == resultSlot(session.station())) {
             event.setCancelled(true);
@@ -177,7 +117,7 @@ public class PatternEncoderGui implements Listener {
     @EventHandler
     public void onDrag(InventoryDragEvent event) {
         Inventory top = event.getView().getTopInventory();
-        if (top.getHolder() instanceof ChooserHolder || top.getHolder() instanceof ComposterHolder) {
+        if (top.getHolder() instanceof ChooserHolder) {
             event.setCancelled(true);
             return;
         }
@@ -201,21 +141,8 @@ public class PatternEncoderGui implements Listener {
         Inventory top = session.top();
         Encoded encoded = switch (session.station()) {
             case CRAFTING -> PatternEncoding.crafting(((CraftingInventory) top).getMatrix(), player.getWorld());
-            case FURNACE, BLAST_FURNACE, SMOKER -> PatternEncoding.cooking(session.station(), top.getItem(0));
             case STONECUTTER -> PatternEncoding.stonecutting(top.getItem(0), top.getItem(1));
-            case COMPOSTER -> PatternEncoding.composter(top.getItem(COMPOSTER_INPUT));
         };
-
-        // A fornalha não devolve o que ficou nela ao fechar; o resto o próprio jogo devolve
-        if (session.station() == Station.FURNACE || session.station() == Station.BLAST_FURNACE || session.station() == Station.SMOKER) {
-            for (int slot = 0; slot < 2; slot++) {
-                ItemStack left = top.getItem(slot);
-                if (left != null && !left.getType().isAir()) {
-                    top.setItem(slot, null);
-                    give(player, left);
-                }
-            }
-        }
 
         if (encoded == null) {
             player.sendMessage(ChatColor.RED + "No valid recipe was set up, so nothing was encoded. "
@@ -258,9 +185,7 @@ public class PatternEncoderGui implements Listener {
     private static int resultSlot(Station station) {
         return switch (station) {
             case CRAFTING -> 0;
-            case FURNACE, BLAST_FURNACE, SMOKER -> 2;
             case STONECUTTER -> 1;
-            case COMPOSTER -> -1;
         };
     }
 }
