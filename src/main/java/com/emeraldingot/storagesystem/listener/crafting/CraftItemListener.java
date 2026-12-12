@@ -2,6 +2,7 @@ package com.emeraldingot.storagesystem.listener.crafting;
 
 
 import com.emeraldingot.storagesystem.impl.StorageCellType;
+import com.emeraldingot.storagesystem.item.CellSettings;
 import com.emeraldingot.storagesystem.item.StorageCell;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
@@ -38,7 +39,9 @@ public class CraftItemListener implements Listener {
         UUID uuid = StorageCell.getUuid(oldCell);
         int oldFilledAmount = StorageCell.getBytesUsed(oldCell);
 
-        event.setCurrentItem(cellType.getCell().getStack(oldFilledAmount, uuid));
+        ItemStack migrated = cellType.getCell().getStack(oldFilledAmount, uuid);
+        CellSettings.copy(oldCell, migrated);
+        event.setCurrentItem(migrated);
     }
 
     private static StorageCellType getCellType(ItemStack stack) {

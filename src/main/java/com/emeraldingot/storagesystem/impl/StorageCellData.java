@@ -1,5 +1,6 @@
 package com.emeraldingot.storagesystem.impl;
 
+import com.emeraldingot.storagesystem.item.CellSettings;
 import com.emeraldingot.storagesystem.item.StorageCell;
 import com.emeraldingot.storagesystem.listener.gui.TerminalGuiClickListener;
 import com.emeraldingot.storagesystem.util.Base64Util;
@@ -85,20 +86,39 @@ public class StorageCellData {
         return fitAmount(itemStack) >= itemStack.getAmount();
     }
 
-    // Quantos itens desse tipo ainda cabem no conjunto
+    // Células que aceitam o item (filtro), da maior para a menor prioridade
+    private List<ItemStack> cellsFor(ItemStack itemStack) {
+        List<ItemStack> accepting = new ArrayList<>();
+        for (ItemStack cell : cells) {
+            if (CellSettings.accepts(cell, itemStack.getType())) {
+                accepting.add(cell);
+            }
+        }
+        return CellSettings.sortByPriority(accepting, CellSettings::getPriority);
+    }
+
+    // Quantos itens desse tipo ainda cabem no conjunto (só em células que aceitam o item)
     public int fitAmount(ItemStack itemStack) {
         int fits = 0;
-        for (ItemStack cell : cells) {
+        for (ItemStack cell : cellsFor(itemStack)) {
             fits += bytesLeft(cell) / bytesPerItem(itemStack);
         }
         return fits;
     }
 
-    // Guarda na primeira célula com espaço, passando para a próxima quando enche
+    // Guarda na célula de maior prioridade que aceita o item e tem espaço, passando para a próxima quando enche.
+    // Se ainda sobrar, um filtro nunca impede o item de voltar para uma célula que já o guarda.
     public void add(ItemStack itemStack) {
         int remaining = itemStack.getAmount();
 
+        List<ItemStack> candidates = cellsFor(itemStack);
         for (ItemStack cell : cells) {
+            if (!candidates.contains(cell) && DatabaseManager.getInstance().getCount(StorageCell.getUuid(cell), itemStack) > 0) {
+                candidates.add(cell);
+            }
+        }
+
+        for (ItemStack cell : candidates) {
             if (remaining <= 0) {
                 break;
             }

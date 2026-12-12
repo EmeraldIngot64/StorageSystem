@@ -2,6 +2,7 @@ package com.emeraldingot.storagesystem.command;
 
 import com.emeraldingot.storagesystem.block.StorageNetworkBlock;
 import com.emeraldingot.storagesystem.impl.CellRecovery;
+import com.emeraldingot.storagesystem.item.CellSettings;
 import com.emeraldingot.storagesystem.impl.ControllerManager;
 import com.emeraldingot.storagesystem.impl.DatabaseManager;
 import com.emeraldingot.storagesystem.impl.ItemsGUI;
@@ -31,7 +32,7 @@ public class StorageSystemCommand implements CommandExecutor {
 
     private static final int CELLS_PER_LIST = 20;
     // Subcomandos que jogadores comuns (storagesystem.use) podem usar sobre a própria rede
-    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info");
+    private static final Set<String> PLAYER_SUBCOMMANDS = Set.of("trust", "untrust", "owner", "info", "priority", "filter");
 
     @Override
     public boolean onCommand(CommandSender sender, Command command, String label, String[] args) {
@@ -62,6 +63,8 @@ public class StorageSystemCommand implements CommandExecutor {
             case "untrust" -> trust(sender, args, false);
             case "owner" -> owner(sender);
             case "info" -> info(sender);
+            case "priority" -> priority(sender, args);
+            case "filter" -> filter(sender, args);
             case "claim" -> claim(sender, args);
             case "unclaim" -> unclaim(sender);
             default -> {
@@ -377,6 +380,94 @@ public class StorageSystemCommand implements CommandExecutor {
             int percent = NetworkInfo.percent(totalUsed, totalCapacity);
             player.sendMessage(ChatColor.YELLOW + "Total: " + NetworkInfo.colorFor(percent) + NetworkInfo.bar(totalUsed, totalCapacity, 20)
                     + ChatColor.GRAY + " " + percent + "% (" + totalUsed + "/" + totalCapacity + " bytes)");
+        }
+    }
+
+    // ---------- Prioridade e filtro da célula na mão ----------
+
+    private ItemStack heldCell(Player player) {
+        ItemStack held = player.getInventory().getItemInMainHand();
+        if (!com.emeraldingot.storagesystem.item.StorageCell.isStorageCell(held)) {
+            player.sendMessage(ChatColor.RED + "Hold a storage cell in your main hand.");
+            return null;
+        }
+        return held;
+    }
+
+    // /storagesystem priority <numero>  -> células de maior prioridade recebem os itens primeiro (padrão 0)
+    private void priority(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        ItemStack cell = heldCell(player);
+        if (cell == null) {
+            return;
+        }
+        if (args.length < 2) {
+            player.sendMessage(ChatColor.YELLOW + "Priority of this cell: " + CellSettings.getPriority(cell)
+                    + ChatColor.GRAY + "  (/storagesystem priority <" + CellSettings.MIN_PRIORITY + ".." + CellSettings.MAX_PRIORITY + ">)");
+            return;
+        }
+        int value;
+        try {
+            value = Integer.parseInt(args[1]);
+        } catch (NumberFormatException e) {
+            player.sendMessage(ChatColor.RED + "Priority must be a whole number.");
+            return;
+        }
+        CellSettings.setPriority(cell, value);
+        player.getInventory().setItemInMainHand(cell);
+        player.sendMessage(ChatColor.GREEN + "Priority set to " + CellSettings.getPriority(cell) + ". Higher priority cells receive items first.");
+    }
+
+    // /storagesystem filter add|remove [material] | clear | list  -> a célula só recebe os materiais do filtro
+    private void filter(CommandSender sender, String[] args) {
+        if (!(sender instanceof Player player)) {
+            sender.sendMessage(ChatColor.RED + "Only players can use this subcommand.");
+            return;
+        }
+        ItemStack cell = heldCell(player);
+        if (cell == null) {
+            return;
+        }
+        String action = args.length > 1 ? args[1].toLowerCase() : "list";
+        Set<String> filter = CellSettings.getFilter(cell);
+
+        switch (action) {
+            case "list" -> player.sendMessage(ChatColor.YELLOW + "Filter: " + ChatColor.WHITE
+                    + (filter.isEmpty() ? "none (accepts everything)" : String.join(", ", filter)));
+            case "clear" -> {
+                CellSettings.setFilter(cell, new java.util.LinkedHashSet<>());
+                player.getInventory().setItemInMainHand(cell);
+                player.sendMessage(ChatColor.GREEN + "Filter cleared: this cell accepts everything again.");
+            }
+            case "add", "remove" -> {
+                org.bukkit.Material material = null;
+                if (args.length > 2) {
+                    material = org.bukkit.Material.matchMaterial(args[2]);
+                } else {
+                    ItemStack offHand = player.getInventory().getItemInOffHand();
+                    if (!offHand.getType().isAir()) {
+                        material = offHand.getType();
+                    }
+                }
+                if (material == null || !material.isItem() || material.isAir()) {
+                    player.sendMessage(ChatColor.RED + "Give a valid item name, or hold the item in your off hand.");
+                    return;
+                }
+                boolean add = action.equals("add");
+                boolean changed = add ? filter.add(material.toString()) : filter.remove(material.toString());
+                if (!changed) {
+                    player.sendMessage(ChatColor.YELLOW + material.toString() + (add ? " is already in the filter." : " was not in the filter."));
+                    return;
+                }
+                CellSettings.setFilter(cell, filter);
+                player.getInventory().setItemInMainHand(cell);
+                player.sendMessage(ChatColor.GREEN + (add ? "Added " : "Removed ") + material.toString()
+                        + ". Items already stored stay in the cell; the filter only affects new items.");
+            }
+            default -> player.sendMessage(ChatColor.RED + "Usage: /storagesystem filter <add|remove|clear|list> [item]");
         }
     }
 }

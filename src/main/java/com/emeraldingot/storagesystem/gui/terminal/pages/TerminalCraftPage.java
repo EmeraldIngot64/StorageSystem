@@ -181,6 +181,7 @@ public class TerminalCraftPage extends AbstractTerminalPage {
         Plan plan = plan(holder, true);
 
         ItemStack migrated = cellType(result).getCell().getStack(StorageCell.getBytesUsed(oldCell), StorageCell.getUuid(oldCell));
+        com.emeraldingot.storagesystem.item.CellSettings.copy(oldCell, migrated);
 
         for (ItemStack template : plan.fromInventory()) {
             removeFromInventory(player, template);
